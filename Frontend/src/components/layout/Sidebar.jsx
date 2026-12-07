@@ -1,15 +1,16 @@
 import {
   AlertCircle,
   CircleCheck,
-  FileText,
   FolderOpen,
   LayoutDashboard,
   Send,
   Settings,
 } from "lucide-react";
+import { useTheme } from "../../context/ThemeContext";
 import GmailConnectionStatus from "../gmail/GmailConnectionStatus";
 
 export default function Sidebar({ activeNav, projectCounts, onNavigate }) {
+  const { theme } = useTheme();
   const navigation = [
     { label: "Dashboard", icon: LayoutDashboard, filter: "All" },
     { label: "All Projects", icon: FolderOpen, count: projectCounts.total, filter: "All" },
@@ -21,8 +22,16 @@ export default function Sidebar({ activeNav, projectCounts, onNavigate }) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-icon"><FileText size={19} /></div>
-        <span>BriefReady</span>
+        <img
+          src="/brand/briefready-horizontal-color.svg"
+          alt="BriefReady"
+          style={{
+            height: "36px",
+            width: "auto",
+            display: "block",
+            filter: theme === "dark" ? "brightness(0) invert(1)" : "none",
+          }}
+        />
       </div>
 
       <nav className="side-nav" aria-label="Primary navigation">
