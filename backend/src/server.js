@@ -12,7 +12,7 @@ if (
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
+const server = applisten(PORT, () => {
   console.log(`API running on http://localhost:${PORT}`);
 });
 

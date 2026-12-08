@@ -28,24 +28,15 @@ export default function Dashboard() {
     const query = search.trim().toLowerCase();
     return projects.filter((project) => {
       const matchesFilter = activeFilter === "All" || project.status === activeFilter;
-      const matchesSearch =
-        !query ||
-        project.name?.toLowerCase().includes(query) ||
-        project.client?.toLowerCase().includes(query) ||
-        project.subject?.toLowerCase().includes(query);
+      const matchesSearch = !query || project.name?.toLowerCase().includes(query) || project.client?.toLowerCase().includes(query) || project.subject?.toLowerCase().includes(query);
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, projects, search]);
 
-  const totalPages = Math.ceil(filteredProjects.length / pageSize);
-  const currentPage = Math.min(page, Math.max(1, totalPages));
-  const visibleProjects = filteredProjects.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize
-  );
-  const priorityProjects = projects
-    .filter((project) => project.status === PROJECT_STATUSES.NEEDS_CLARIFICATION)
-    .slice(0, 3);
+  const totalPages = Math.max(1, Math.ceil(filteredProjects.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const visibleProjects = filteredProjects.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const priorityProjects = projects.filter((project) => project.status === PROJECT_STATUSES.NEEDS_CLARIFICATION).slice(0, 3);
 
   const handleNavigate = (label, filter) => {
     setActiveNav(label);
@@ -60,34 +51,22 @@ export default function Dashboard() {
   };
 
   return (
-    <MainLayout
-      sidebar={
-        <Sidebar
-          activeNav={activeNav}
-          projectCounts={counts}
-          onNavigate={handleNavigate}
-        />
-      }
-    >
+    <MainLayout sidebar={<Sidebar activeNav={activeNav} projectCounts={counts} onNavigate={handleNavigate} />}>
       <Header search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} />
       <StatsOverview counts={counts} />
       <PriorityProjects projects={priorityProjects} />
       <section className="section-block all-projects-section">
         <div className="all-projects-heading">
-          <h2>All Projects</h2>
+          <div>
+            <h2>All projects</h2>
+            <p>Showing 1–{filteredProjects.length} of {filteredProjects.length} projects</p>
+          </div>
           <ProjectFilters activeFilter={activeFilter} onChange={handleFilter} />
         </div>
         {isLoading ? (
           <div className="table-card loading-state">Loading projects...</div>
         ) : (
-          <ProjectsTable
-            projects={visibleProjects}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredProjects.length}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
+          <ProjectsTable projects={visibleProjects} currentPage={currentPage} totalPages={totalPages} totalItems={filteredProjects.length} pageSize={pageSize} onPageChange={setPage} />
         )}
       </section>
       <footer className="dashboard-footer">
