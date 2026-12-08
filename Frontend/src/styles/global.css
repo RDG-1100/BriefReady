@@ -1,5 +1,4 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
-
 :root {
   font-family: "Inter", sans-serif;
   color: #20243a;
@@ -7,99 +6,14 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --background: #f8f9fc;
-  --sidebar-background: #ffffff;
-  --card: #ffffff;
-  --surface-secondary: #f7f8fa;
-  --input-background: #ffffff;
-  --primary: #635bdb;
-  --primary-hover: #5149c6;
-  --text: #20243a;
-  --muted: #777d90;
-  --border: #e8e9f0;
-  --text-secondary: #52596a;
-  --text-tertiary: #626a78;
-  --hover-background: #f4f6f8;
-  --table-hover: #fcfcfe;
-  --nav-active-background: #f0eeff;
-  --nav-active-text: #5149c6;
-  --gmail-background: #f0faf5;
-  --gmail-text: #3d665a;
-  --neutral-badge-background: #f0f2f5;
-  --neutral-badge-text: #5f6878;
-  --warning-badge-background: #fff2c8;
-  --warning-badge-text: #87621e;
-  --blue-badge-background: #e4ecff;
-  --blue-badge-text: #405f9e;
-  --success-badge-background: #e2f6e8;
-  --success-badge-text: #39734f;
-  --warning-icon-background: #fff4d2;
-  --warning-icon-text: #997322;
-  --blue-icon-background: #e8eeff;
-  --blue-icon-text: #4967a8;
-  --success-icon-background: #e5f7eb;
-  --success-icon-text: #42815e;
-  --neutral-icon-background: #f0f2f6;
-  --neutral-icon-text: #687386;
-  --subtle-border: #eceef2;
-  --footer-text: #969cab;
 }
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  color: #f3f4f6;
-  background: #111827;
-  --background: #111827;
-  --sidebar-background: #111827;
-  --card: #1f2937;
-  --surface-secondary: #273449;
-  --input-background: #1f2937;
-  --primary: #8178f5;
-  --primary-hover: #938bff;
-  --text: #f3f4f6;
-  --muted: #9ca3af;
-  --border: #374151;
-  --text-secondary: #d1d5db;
-  --text-tertiary: #9ca3af;
-  --hover-background: #293548;
-  --table-hover: #293548;
-  --nav-active-background: #273449;
-  --nav-active-text: #a9a3ff;
-  --gmail-background: #273449;
-  --gmail-text: #9ca3af;
-  --neutral-badge-background: #374151;
-  --neutral-badge-text: #f3f4f6;
-  --warning-badge-background: #493a1e;
-  --warning-badge-text: #f5d686;
-  --blue-badge-background: #20385c;
-  --blue-badge-text: #b8caff;
-  --success-badge-background: #1f4636;
-  --success-badge-text: #a7e4bc;
-  --warning-icon-background: #493a1e;
-  --warning-icon-text: #f5d686;
-  --blue-icon-background: #20385c;
-  --blue-icon-text: #b8caff;
-  --success-icon-background: #1f4636;
-  --success-icon-text: #a7e4bc;
-  --neutral-icon-background: #374151;
-  --neutral-icon-text: #d1d5db;
-  --subtle-border: #374151;
-  --footer-text: #9ca3af;
-}
-
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--background); }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: #f8f9fc; }
 button, input { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 .app-shell { min-height: 100vh; }
 .main-content { margin-left: 236px; padding: 25px 24px 18px; min-height: 100vh; max-width: 1800px; }
-::selection { color: var(--text); background: var(--nav-active-background); }
-
-@media (max-width: 1150px) {
-  .main-content { margin-left: 210px; padding: 22px 18px; }
-}
-
-@media (max-width: 760px) {
-  .main-content { margin-left: 0; padding: 20px 13px; }
-}
+::selection { color: #20243a; background: #edf1ff; }
+@media (max-width: 1150px) { .main-content { margin-left: 210px; padding: 22px 18px; } }
+@media (max-width: 760px) { .main-content { margin-left: 0; padding: 20px 13px; } }
