@@ -1,14 +1,6 @@
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { apiRequest } from "./apiClient";
 
-// Backend status -> dashboard status
-const STATUS_MAP = {
-  DRAFT: PROJECT_STATUSES.NOT_ANALYSED ?? "Not Analysed",
-  ANALYSED: PROJECT_STATUSES.NEEDS_CLARIFICATION,
-  BRIEFED: PROJECT_STATUSES.READY_FOR_BRIEF,
-  ARCHIVED: PROJECT_STATUSES.READY_FOR_BRIEF,
-};
-
 export function formatProjectDate(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -21,18 +13,39 @@ export function formatProjectDate(value) {
 }
 
 const getProjects = async (getToken) => {
-  const { data } = await apiRequest(getToken, "/projects?limit=100");
-  return (Array.isArray(data) ? data : []).map((p) => ({
-    id: p.id,
-    name: p.title,
-    client: p.clientName ?? null,
-    clientEmail: p.clientEmail ?? null,
-    subject: p.originalSubject ?? null,
-    createdAt: p.createdAt ?? null,
-    updatedAt: p.updatedAt ?? null,
-    importedDate: formatProjectDate(p.createdAt),
-    updatedDate: formatProjectDate(p.updatedAt),
-    status: STATUS_MAP[p.status] ?? p.status,
+  const limit = 100;
+  const records = [];
+  let page = 1;
+  let total = 0;
+
+  do {
+    const response = await apiRequest(getToken, `/projects?page=${page}&limit=${limit}`);
+    if (!Array.isArray(response?.data) || !Number.isInteger(response.total)) {
+      throw new Error("The projects API returned an invalid response.");
+    }
+    records.push(...response.data);
+    total = response.total;
+    if (response.data.length === 0 && records.length < total) {
+      throw new Error("The projects API returned an incomplete page.");
+    }
+    page += 1;
+  } while (records.length < total);
+
+  return records.map((project) => ({
+    id: project.id,
+    name: project.title,
+    client: project.clientName ?? null,
+    clientEmail: project.clientEmail ?? null,
+    subject: project.originalSubject ?? null,
+    createdAt: project.createdAt ?? null,
+    updatedAt: project.updatedAt ?? null,
+    importedDate: formatProjectDate(project.createdAt),
+    updatedDate: formatProjectDate(project.updatedAt),
+    backendStatus: project.status,
+    status:
+      project.status === "BRIEFED"
+        ? PROJECT_STATUSES.ANALYSED
+        : PROJECT_STATUSES.ANALYSIS_PENDING,
   }));
 };
 
@@ -48,8 +61,57 @@ const createSource = (getToken, projectId, source) =>
     body: JSON.stringify(source),
   });
 
+const getMissingDetailCount = async (getToken, projectId) => {
+  const path = `/projects/${encodeURIComponent(projectId)}/analyses`;
+  const analysesResponse = await apiRequest(getToken, `${path}?page=1&limit=1`);
+  if (!Array.isArray(analysesResponse?.data)) {
+    throw new Error("The analyses API returned an invalid response.");
+  }
+
+  const latestAnalysis = analysesResponse.data[0];
+  if (!latestAnalysis || latestAnalysis.status !== "DONE") return null;
+
+  const requirementsResponse = await apiRequest(
+    getToken,
+    `/analyses/${encodeURIComponent(latestAnalysis.id)}/requirements?type=MISSING&page=1&limit=1`,
+  );
+  if (!Number.isInteger(requirementsResponse?.total)) {
+    throw new Error("The requirements API returned an invalid response.");
+  }
+  return requirementsResponse.total;
+};
+
+const getBriefByProject = (getToken, projectId) =>
+  apiRequest(getToken, `/projects/${encodeURIComponent(projectId)}/brief`);
+
+const getProjectSources = async (getToken, projectId) => {
+  const path = `/projects/${encodeURIComponent(projectId)}/sources`;
+  const limit = 100;
+  const sources = [];
+  let page = 1;
+  let total = 0;
+
+  do {
+    const response = await apiRequest(getToken, `${path}?page=${page}&limit=${limit}`);
+    if (!Array.isArray(response?.data) || !Number.isInteger(response.total)) {
+      throw new Error("The project sources API returned an invalid response.");
+    }
+    sources.push(...response.data);
+    total = response.total;
+    if (response.data.length === 0 && sources.length < total) {
+      throw new Error("The project sources API returned an incomplete page.");
+    }
+    page += 1;
+  } while (sources.length < total);
+
+  return sources;
+};
+
 export const projectService = {
   getProjects,
   createProject,
   createSource,
+  getMissingDetailCount,
+  getBriefByProject,
+  getProjectSources,
 };

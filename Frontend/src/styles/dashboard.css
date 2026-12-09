@@ -21,7 +21,7 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -66,8 +66,8 @@
 
 .stat-card > p {
   margin-top: 9px;
-  color: var(--color-text-muted);
-  font-size: 11px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
 }
 
 .section-block {
@@ -81,7 +81,7 @@
 .section-heading h2,
 .all-projects-heading h2 {
   color: var(--color-text-primary);
-  font-size: 16px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -106,7 +106,7 @@
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .projects-table table {
@@ -118,7 +118,7 @@
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface-raised);
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.055em;
   text-transform: uppercase;
@@ -168,8 +168,8 @@
   min-height: 150px;
   place-items: center;
   padding: 24px;
-  color: var(--color-text-muted);
-  font-size: 13px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
 }
 
 .all-projects-section {
@@ -185,7 +185,7 @@
 }
 
 .all-projects-heading p {
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .filter-tabs {
@@ -209,27 +209,27 @@
   border-radius: var(--radius-ui);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .filter-tabs button:hover {
-  border-color: rgba(167, 139, 250, 0.16);
-  background: rgba(109, 76, 255, 0.09);
+  border-color: rgba(var(--accent-light-rgb), 0.16);
+  background: rgba(var(--accent-rgb), 0.09);
   color: var(--accent-light);
 }
 
 .filter-tabs button.filter-active {
-  border-color: rgba(167, 139, 250, 0.22);
-  background: var(--surface-2);
-  color: var(--color-text-primary);
+  border-color: rgba(var(--accent-rgb), 0.38);
+  background: rgba(var(--accent-rgb), 0.16);
+  color: var(--accent-light);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 .filter-tabs button:active:not(:disabled) {
-  background: rgba(109, 76, 255, 0.16);
+  background: rgba(var(--accent-rgb), 0.16);
 }
 
 .dashboard-footer {
@@ -240,7 +240,7 @@
   padding-top: 18px;
   border-top: 1px solid var(--color-border);
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 @media (max-width: 1100px) {
@@ -329,7 +329,7 @@
   padding: 18px 20px;
   border-bottom: 1px solid var(--color-border);
 }
-.modal-header h2 { margin: 0; font-size: 18px; }
+.modal-header h2 { margin: 0; font-size: 22px; }
 .modal-close {
   width: 36px;
   height: 36px;
@@ -340,8 +340,8 @@
 }
 
 .modal-close:hover:not(:disabled) {
-  border-color: rgba(167, 139, 250, 0.16);
-  background: rgba(109, 76, 255, 0.09);
+  border-color: rgba(var(--accent-light-rgb), 0.16);
+  background: rgba(var(--accent-rgb), 0.09);
   color: var(--accent-light);
 }
 
@@ -369,7 +369,7 @@
 .gmail-import-note {
   margin: 4px 8px 8px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .email-row {
@@ -380,8 +380,8 @@
   border-radius: 10px;
   cursor: pointer;
 }
-.email-row:hover { background: rgba(109, 76, 255, 0.07); }
-.email-row.is-selected { background: rgba(109, 76, 255, 0.13); }
+.email-row:hover { background: rgba(var(--accent-rgb), 0.07); }
+.email-row.is-selected { background: rgba(var(--accent-rgb), 0.13); }
 .email-row input { margin-top: 4px; }
 
 .email-content { min-width: 0; flex: 1; }
@@ -391,9 +391,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.email-date { font-size: 12px; opacity: 0.6; flex-shrink: 0; }
-.email-from { font-size: 13px; opacity: 0.75; }
-.email-snippet { font-size: 13px; opacity: 0.6; }
+.email-date {
+  flex-shrink: 0;
+  color: var(--accent-light);
+  font-size: 12px;
+}
+.email-from { color: var(--text-secondary); font-size: 13px; }
+.email-snippet { color: var(--text-muted); font-size: 13px; }
 
 .modal-footer {
   display: flex;
@@ -404,4 +408,4 @@
 }
 
 .modal-center { text-align: center; padding: 32px 0; }
-.modal-error { color: #fca5a5; }
+.modal-error { color: var(--accent-light); }

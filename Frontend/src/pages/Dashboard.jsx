@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { useProjects } from "../hooks/useProjects";
+import { useAppNavigation } from "../hooks/useAppNavigation";
 
 import Header from "../components/layout/Header";
 import MainLayout from "../components/layout/MainLayout";
@@ -12,15 +13,39 @@ import GmailSettings from "../components/gmail/GmailSettings";
 import StatsOverview from "../components/dashboard/StatsOverview";
 import ProjectFilters from "../components/dashboard/ProjectFilters";
 import ProjectsTable from "../components/dashboard/ProjectsTable";
+import AnalysisPendingPage from "./AnalysisPendingPage";
+import ProjectBriefPage from "./ProjectBriefPage";
+
+function resolveRoute(pathname) {
+  const analysisMatch = pathname.match(/^\/analysis-pending(?:\/([^/]+))?\/?$/);
+  if (analysisMatch) {
+    return {
+      type: "analysis-pending",
+      projectId: analysisMatch[1] ? decodeURIComponent(analysisMatch[1]) : null,
+    };
+  }
+
+  const briefMatch = pathname.match(/^\/projects\/([^/]+)\/brief\/?$/);
+  if (briefMatch) {
+    return {
+      type: "brief",
+      projectId: decodeURIComponent(briefMatch[1]),
+    };
+  }
+
+  return { type: "overview", projectId: null };
+}
 
 export default function Dashboard({ clerkEnabled = false }) {
   const { projects, isLoading, error: projectsError, refetch } = useProjects();
+  const { pathname, navigate } = useAppNavigation();
   const [showImport, setShowImport] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [settingsView, setSettingsView] = useState(false);
+  const route = resolveRoute(pathname);
 
   const pageSize = 6;
   const hour = new Date().getHours();
@@ -37,11 +62,11 @@ export default function Dashboard({ clerkEnabled = false }) {
       total: projects.length,
       needsAttention: projects.filter(
         (project) =>
-          project.status === PROJECT_STATUSES.NEEDS_CLARIFICATION
+          project.status === PROJECT_STATUSES.ANALYSIS_PENDING
       ).length,
       readyForBrief: projects.filter(
         (project) =>
-          project.status === PROJECT_STATUSES.READY_FOR_BRIEF
+          project.status === PROJECT_STATUSES.ANALYSED
       ).length,
     }),
     [projects]
@@ -85,12 +110,20 @@ export default function Dashboard({ clerkEnabled = false }) {
     setPage(1);
   };
 
+  const openProject = (project) => {
+    const projectPath =
+      project.status === PROJECT_STATUSES.ANALYSED
+        ? `/projects/${encodeURIComponent(project.id)}/brief`
+        : `/analysis-pending/${encodeURIComponent(project.id)}`;
+    navigate(projectPath);
+  };
+
   return (
     <MainLayout>
       <Header
         search={search}
         clerkEnabled={clerkEnabled}
-        settingsView={settingsView}
+        settingsView={settingsView || route.type !== "overview"}
         onSettingsClick={() => setSettingsView(true)}
         onImportClick={() => setShowImport(true)}
         onSearchChange={(value) => {
@@ -114,6 +147,20 @@ export default function Dashboard({ clerkEnabled = false }) {
           </button>
           <GmailSettings />
         </>
+      ) : route.type === "analysis-pending" ? (
+        <AnalysisPendingPage
+          projects={projects}
+          isLoading={isLoading}
+          projectsError={projectsError}
+          selectedProjectId={route.projectId}
+          onBack={() => navigate("/")}
+        />
+      ) : route.type === "brief" ? (
+        <ProjectBriefPage
+          project={projects.find((project) => project.id === route.projectId)}
+          projectId={route.projectId}
+          onBack={() => navigate("/")}
+        />
       ) : (
         <>
           <section className="page-heading dashboard-intro" aria-labelledby="dashboard-greeting">
@@ -156,6 +203,7 @@ export default function Dashboard({ clerkEnabled = false }) {
                 totalItems={filteredProjects.length}
                 pageSize={pageSize}
                 onPageChange={setPage}
+                onProjectAction={openProject}
               />
             )}
           </section>

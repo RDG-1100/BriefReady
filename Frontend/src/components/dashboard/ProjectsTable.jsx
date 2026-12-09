@@ -1,3 +1,4 @@
+import { PROJECT_STATUSES } from "../../data/projectConstants";
 import StatusBadge from "../common/StatusBadge";
 import Pagination from "../common/Pagination";
 import EmptyProjectsState from "./EmptyProjectsState";
@@ -9,6 +10,7 @@ export default function ProjectsTable({
   totalItems,
   pageSize,
   onPageChange,
+  onProjectAction,
 }) {
   return (
     <div className="table-card projects-table">
@@ -35,7 +37,17 @@ export default function ProjectsTable({
                 <td><StatusBadge status={project.status} /></td>
                 <td>{project.updatedDate || "—"}</td>
                 <td className="action-column">
-                  <button className="secondary-button" disabled>Review</button>
+                  <button
+                    className={
+                      project.status === PROJECT_STATUSES.ANALYSED
+                        ? "nav-link-button project-row-action"
+                        : "primary-small project-row-action"
+                    }
+                    type="button"
+                    onClick={() => onProjectAction(project)}
+                  >
+                    {project.status === PROJECT_STATUSES.ANALYSED ? "View Brief" : "Analyse"}
+                  </button>
                 </td>
               </tr>
             ))}

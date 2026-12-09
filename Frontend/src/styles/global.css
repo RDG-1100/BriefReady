@@ -1,17 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@400..800&display=swap");
 
 :root {
   color-scheme: dark;
-  --bg: #05050a;
-  --surface: #0e0e16;
-  --surface-2: #1a1a24;
-  --accent: #6d4cff;
-  --accent-light: #a78bfa;
-  --glow: #3b2bd9;
-  --deep-glow: #1e1b6b;
-  --text: #f5f5fa;
-  --text-muted: #a1a1b5;
-  --border: rgba(255, 255, 255, 0.1);
+  --bg: #02182b;
+  --bg-rgb: 2, 24, 43;
+  --surface: #0c2133;
+  --surface-rgb: 12, 33, 51;
+  --surface-2: #162a3c;
+  --surface-raised-rgb: 22, 42, 60;
+  --surface-3: #203444;
+  --accent: #d7263d;
+  --accent-rgb: 215, 38, 61;
+  --accent-hover: #b91f34;
+  --accent-hover-rgb: 185, 31, 52;
+  --accent-light: #f08a98;
+  --accent-light-rgb: 240, 138, 152;
+  --text: #f4f6f8;
+  --text-rgb: 244, 246, 248;
+  --text-secondary: #e2e5e9;
+  --text-muted: var(--accent-light);
+  --text-muted-rgb: var(--accent-light-rgb);
+  --border: rgba(var(--accent-rgb), 0.22);
   --radius-pill: 9999px;
   --radius-ui: 8px;
   --radius-card: 16px;
@@ -20,24 +29,25 @@
   --color-background: var(--bg);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-2);
-  --color-surface-hover: rgba(109, 76, 255, 0.09);
+  --color-surface-high: var(--surface-3);
+  --color-surface-hover: rgba(var(--accent-rgb), 0.08);
   --color-border: var(--border);
-  --color-border-strong: rgba(255, 255, 255, 0.18);
+  --color-border-strong: var(--surface-3);
   --color-text-primary: var(--text);
-  --color-text-secondary: #deddeb;
+  --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-light);
-  --color-accent-soft: rgba(109, 76, 255, 0.12);
-  --color-success: #86efac;
-  --color-success-soft: rgba(34, 197, 94, 0.12);
-  --color-warning: #fbbf7a;
-  --color-warning-soft: rgba(245, 158, 11, 0.12);
-  --color-info: #a78bfa;
-  --color-info-soft: rgba(109, 76, 255, 0.14);
-  --color-neutral: #c4c3d2;
-  --color-neutral-soft: #1a1a24;
-  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.2);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: rgba(var(--accent-rgb), 0.14);
+  --color-success: var(--text-secondary);
+  --color-success-soft: rgba(var(--surface-raised-rgb), 0.75);
+  --color-warning: var(--accent-light);
+  --color-warning-soft: rgba(var(--accent-rgb), 0.14);
+  --color-info: var(--accent-light);
+  --color-info-soft: rgba(var(--surface-raised-rgb), 0.72);
+  --color-neutral: var(--text-secondary);
+  --color-neutral-soft: var(--surface-2);
+  --shadow-card: 0 16px 40px rgba(0, 0, 0, 0.24);
   --radius-control: var(--radius-ui);
   --radius-panel: 24px;
 }
@@ -55,7 +65,7 @@ body,
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   margin: 0;
   background: var(--color-background);
@@ -65,8 +75,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: "Sora", "Inter", sans-serif;
+  font-weight: 600;
+}
+
 button,
-input {
+input,
+textarea,
+select {
   font: inherit;
 }
 
@@ -85,7 +107,9 @@ button:disabled {
 }
 
 button:focus-visible,
-input:focus-visible {
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
   outline: 2px solid var(--accent-light);
   outline-offset: 3px;
 }

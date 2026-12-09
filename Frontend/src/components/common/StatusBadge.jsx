@@ -2,11 +2,13 @@ import { PROJECT_STATUSES } from "../../data/projectConstants";
 
 export default function StatusBadge({ status }) {
   const className = {
-    [PROJECT_STATUSES.NOT_ANALYSED]: "status-neutral",
-    [PROJECT_STATUSES.NEEDS_CLARIFICATION]: "status-warning",
-    [PROJECT_STATUSES.AWAITING_CLIENT]: "status-blue",
-    [PROJECT_STATUSES.READY_FOR_BRIEF]: "status-success",
+    [PROJECT_STATUSES.ANALYSIS_PENDING]: "status-warning",
+    [PROJECT_STATUSES.ANALYSED]: "status-success",
+  }[status];
+  const label = {
+    [PROJECT_STATUSES.ANALYSIS_PENDING]: "Analysis Pending",
+    [PROJECT_STATUSES.ANALYSED]: "Analysed",
   }[status];
 
-  return <span className={`status-badge ${className || "status-neutral"}`}>{status}</span>;
+  return <span className={`status-badge ${className || "status-neutral"}`}>{label || status}</span>;
 }

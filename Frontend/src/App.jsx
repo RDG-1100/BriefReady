@@ -5,6 +5,7 @@ import "./styles/global.css";
 import "./styles/components.css";
 import "./styles/dashboard.css";
 import "./styles/landing.css";
+import "./styles/project-pages.css";
 
 export default function App() {
   return (

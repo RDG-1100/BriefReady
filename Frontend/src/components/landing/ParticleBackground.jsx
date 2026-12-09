@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 
 const COLORS = [
-  "rgba(167, 139, 250, 0.42)",
-  "rgba(109, 76, 255, 0.36)",
-  "rgba(245, 245, 250, 0.28)",
+  "rgba(240, 138, 152, 0.38)",
+  "rgba(215, 38, 61, 0.3)",
+  "rgba(244, 246, 248, 0.24)",
 ];
 
 export default function ParticleBackground() {
@@ -96,7 +96,7 @@ export default function ParticleBackground() {
           context.beginPath();
           context.moveTo(particle.x, particle.y);
           context.lineTo(other.x, other.y);
-          context.strokeStyle = `rgba(167, 139, 250, ${opacity})`;
+          context.strokeStyle = `rgba(240, 138, 152, ${opacity})`;
           context.lineWidth = 0.7;
           context.stroke();
           connections += 1;
@@ -119,8 +119,8 @@ export default function ParticleBackground() {
           pointer.y,
           150,
         );
-        glow.addColorStop(0, "rgba(109, 76, 255, 0.045)");
-        glow.addColorStop(1, "rgba(109, 76, 255, 0)");
+        glow.addColorStop(0, "rgba(215, 38, 61, 0.04)");
+        glow.addColorStop(1, "rgba(215, 38, 61, 0)");
         context.fillStyle = glow;
         context.fillRect(pointer.x - 150, pointer.y - 150, 300, 300);
       }
