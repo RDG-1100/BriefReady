@@ -9,7 +9,7 @@ import PriorityProjects from "../components/dashboard/PriorityProjects";
 import ProjectFilters from "../components/dashboard/ProjectFilters";
 import ProjectsTable from "../components/dashboard/ProjectsTable";
 
-export default function Dashboard() {
+export default function Dashboard({ clerkEnabled = false }) {
   const { projects, isLoading } = useProjects();
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [activeFilter, setActiveFilter] = useState("All");
@@ -69,7 +69,11 @@ export default function Dashboard() {
         />
       }
     >
-      <Header search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} />
+      <Header
+        search={search}
+        clerkEnabled={clerkEnabled}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      />
       <StatsOverview counts={counts} />
       <PriorityProjects projects={priorityProjects} />
       <section className="section-block all-projects-section">

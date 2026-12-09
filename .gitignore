@@ -11,6 +11,7 @@ frontend/build/
 
 # Environment variables and secrets
 .env
+.env.example
 .env.*
 !.env.example
 !.env.*.example
