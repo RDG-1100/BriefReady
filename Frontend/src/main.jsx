@@ -9,10 +9,20 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {publishableKey ? (
       <ClerkProvider publishableKey={publishableKey}>
-        <App clerkEnabled />
+        <App />
       </ClerkProvider>
     ) : (
-      <App clerkEnabled={false} />
+      <main className="auth-config-screen">
+        <section className="auth-config-card" aria-label="Authentication configuration">
+          <span className="brand-icon">BR</span>
+          <p className="auth-card-kicker">BRIEFREADY ACCOUNT</p>
+          <h1>Authentication is unavailable</h1>
+          <p role="alert">
+            Set VITE_CLERK_PUBLISHABLE_KEY in Frontend/.env and restart the
+            development server to sign in.
+          </p>
+        </section>
+      </main>
     )}
   </React.StrictMode>,
 );

@@ -5,6 +5,7 @@ export default function SearchBar({ value, onChange }) {
     <div className="search-box">
       <Search size={16} />
       <input
+        type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Search projects or clients..."

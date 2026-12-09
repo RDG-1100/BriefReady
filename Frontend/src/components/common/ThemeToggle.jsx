@@ -4,7 +4,7 @@ import { useTheme } from "../../context/ThemeContext";
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
   const nextTheme = theme === "dark" ? "light" : "dark";
-  const Icon = theme === "dark" ? Moon : Sun;
+  const Icon = theme === "dark" ? Sun : Moon;
 
   return (
     <button
