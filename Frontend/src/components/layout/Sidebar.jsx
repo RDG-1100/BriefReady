@@ -21,32 +21,21 @@ export default function Sidebar({ activeNav, projectCounts, onNavigate }) {
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-icon"><FileText size={19} /></div>
+        <div className="brand-icon"><FileText size={18} /></div>
         <span>BriefReady</span>
       </div>
-
       <nav className="side-nav" aria-label="Primary navigation">
         {navigation.map(({ label, icon: Icon, count, filter, warning }) => (
-          <button
-            key={label}
-            className={`nav-item ${activeNav === label ? "active" : ""}`}
-            onClick={() => onNavigate(label, filter)}
-          >
+          <button key={label} className={`nav-item ${activeNav === label ? "active" : ""}`} onClick={() => onNavigate(label, filter)}>
             <Icon size={17} />
             <span>{label}</span>
-            {count !== undefined && (
-              <span className={`nav-count ${warning ? "warning-count" : ""}`}>{count}</span>
-            )}
+            {count !== undefined && <span className={`nav-count ${warning ? "warning-count" : ""}`}>{count}</span>}
           </button>
         ))}
       </nav>
-
       <div className="sidebar-bottom">
         <GmailConnectionStatus />
-        <button className="nav-item settings-link" disabled aria-label="Settings unavailable">
-          <Settings size={17} />
-          <span>Settings</span>
-        </button>
+        <button className="nav-item settings-link" disabled aria-label="Settings unavailable"><Settings size={17} /><span>Settings</span></button>
       </div>
     </aside>
   );
