@@ -7,6 +7,7 @@ import { useProjects } from "../hooks/useProjects";
 import Header from "../components/layout/Header";
 import Sidebar from "../components/layout/Sidebar";
 import MainLayout from "../components/layout/MainLayout";
+import ImportGmailModal from "../components/gmail/ImportGmailModal";
 
 import StatsOverview from "../components/dashboard/StatsOverview";
 import PriorityProjects from "../components/dashboard/PriorityProjects";
@@ -14,7 +15,8 @@ import ProjectFilters from "../components/dashboard/ProjectFilters";
 import ProjectsTable from "../components/dashboard/ProjectsTable";
 
 export default function Dashboard({ clerkEnabled = false }) {
-  const { projects, isLoading } = useProjects();
+  const { projects, isLoading, refetch } = useProjects();
+  const [showImport, setShowImport] = useState(false);
 
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [activeFilter, setActiveFilter] = useState("All");
@@ -110,6 +112,7 @@ export default function Dashboard({ clerkEnabled = false }) {
       <Header
         search={search}
         clerkEnabled={clerkEnabled}
+        onImportClick={() => setShowImport(true)}
         onSearchChange={(value) => {
           setSearch(value);
           setPage(1);
@@ -160,6 +163,13 @@ export default function Dashboard({ clerkEnabled = false }) {
           Helping freelancers start projects with clarity.
         </span>
       </footer>
+
+      {showImport && (
+        <ImportGmailModal
+          onClose={() => setShowImport(false)}
+          onImported={refetch}
+        />
+      )}
     </MainLayout>
   );
 }

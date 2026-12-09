@@ -4,7 +4,7 @@ import SearchBar from "../common/SearchBar";
 import Button from "../common/Button";
 import ThemeToggle from "../common/ThemeToggle";
 
-export default function Header({ search, onSearchChange, clerkEnabled = false }) {
+export default function Header({ search, onSearchChange, onImportClick, clerkEnabled = false }) {
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -21,7 +21,11 @@ export default function Header({ search, onSearchChange, clerkEnabled = false })
       </div>
       <div className="top-actions">
         <SearchBar value={search} onChange={onSearchChange} />
-        <Button variant="primary" disabled icon={<Mail size={16} />}>
+        <Button 
+          variant="primary" 
+          icon={<Mail size={16} />}
+          onClick={onImportClick}
+        >
           Import from Gmail
         </Button>
         <ThemeToggle />

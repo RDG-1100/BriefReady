@@ -1,26 +1,22 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { projectService } from "../services/projectService";
 
 export function useProjects() {
   const [projects, setProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    projectService
-      .getProjects()
-      .then((nextProjects) => {
-        if (isMounted) setProjects(Array.isArray(nextProjects) ? nextProjects : []);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
+  const refetch = useCallback(async () => {
+    try {
+      const next = await projectService.getProjects();
+      setProjects(Array.isArray(next) ? next : []);
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
-  return { projects, isLoading };
+  useEffect(() => {
+    refetch();
+  }, [refetch]);
+
+  return { projects, isLoading, refetch };
 }
