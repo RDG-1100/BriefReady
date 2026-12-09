@@ -1,0 +1,163 @@
+@baseUrl = http://localhost:5000/api/v1
+@projectId = replace-with-project-id
+@sourceId = replace-with-source-id
+@analysisId = replace-with-analysis-id
+@questionId = replace-with-question-id
+@briefId = replace-with-brief-id
+@checklistItemId = replace-with-checklist-item-id
+@gmailMessageId = mock-1
+
+### Health
+GET http://localhost:5000/health
+
+### Get current user
+GET {{baseUrl}}/users/me
+
+### Delete current user and owned data
+DELETE {{baseUrl}}/users/me
+
+### Gmail connection status
+GET {{baseUrl}}/gmail/status
+
+### List Gmail messages
+GET {{baseUrl}}/gmail/messages?q=website&pageToken=
+
+### Get a Gmail message
+GET {{baseUrl}}/gmail/messages/{{gmailMessageId}}
+
+### Import Gmail messages into a project
+POST {{baseUrl}}/gmail/import
+Content-Type: application/json
+
+{
+  "projectId": "{{projectId}}",
+  "messageIds": ["mock-1", "mock-2"]
+}
+
+### Create a project
+POST {{baseUrl}}/projects
+Content-Type: application/json
+
+{
+  "title": "Website redesign",
+  "clientName": "Acme"
+}
+
+### List projects
+GET {{baseUrl}}/projects?page=1&limit=20&status=DRAFT&search=website
+
+### Get a project
+GET {{baseUrl}}/projects/{{projectId}}
+
+### Update a project
+PATCH {{baseUrl}}/projects/{{projectId}}
+Content-Type: application/json
+
+{
+  "title": "Website redesign phase 1"
+}
+
+### Delete a project and its data
+DELETE {{baseUrl}}/projects/{{projectId}}
+
+### Add a pasted source
+POST {{baseUrl}}/projects/{{projectId}}/sources
+Content-Type: application/json
+
+{
+  "subject": "Project kickoff",
+  "body": "Please redesign our marketing website for a mobile-first launch by March 15."
+}
+
+### List project sources
+GET {{baseUrl}}/projects/{{projectId}}/sources?page=1&limit=20
+
+### Delete a source
+DELETE {{baseUrl}}/sources/{{sourceId}}
+
+### Start project analysis (returns 202; poll analysis status)
+POST {{baseUrl}}/projects/{{projectId}}/analyses
+Content-Type: application/json
+
+{
+  "sourceIds": ["{{sourceId}}"]
+}
+
+### List project analyses
+GET {{baseUrl}}/projects/{{projectId}}/analyses?page=1&limit=20
+
+### Get an analysis with requirements and questions
+GET {{baseUrl}}/analyses/{{analysisId}}
+
+### List analysis requirements
+GET {{baseUrl}}/analyses/{{analysisId}}/requirements?page=1&limit=20&type=CONFIRMED
+
+### List analysis questions
+GET {{baseUrl}}/analyses/{{analysisId}}/questions?page=1&limit=20
+
+### Update a question
+PATCH {{baseUrl}}/questions/{{questionId}}
+Content-Type: application/json
+
+{
+  "status": "ANSWERED",
+  "answer": "The marketing director is the final approver."
+}
+
+### Retry a failed analysis
+POST {{baseUrl}}/analyses/{{analysisId}}/retry
+Content-Type: application/json
+
+{}
+
+### Generate a brief (analysis must be DONE)
+POST {{baseUrl}}/analyses/{{analysisId}}/brief
+Content-Type: application/json
+
+{}
+
+### Get a project's brief and checklist
+GET {{baseUrl}}/projects/{{projectId}}/brief
+
+### Get a brief and checklist
+GET {{baseUrl}}/briefs/{{briefId}}
+
+### Update a brief
+PATCH {{baseUrl}}/briefs/{{briefId}}
+Content-Type: application/json
+
+{
+  "title": "Website redesign brief",
+  "content": {
+    "overview": "A concise project overview.",
+    "goals": ["Improve the marketing website"],
+    "scope": ["Mobile-first home page"],
+    "constraints": ["Launch by March 15"],
+    "timeline": "Target launch: March 15",
+    "budget": "Not specified",
+    "assumptions": ["The supplied source is current"],
+    "openQuestions": ["Who approves the final design?"]
+  }
+}
+
+### Add a checklist item
+POST {{baseUrl}}/briefs/{{briefId}}/checklist
+Content-Type: application/json
+
+{
+  "text": "Confirm final design approval"
+}
+
+### Update a checklist item
+PATCH {{baseUrl}}/checklist-items/{{checklistItemId}}
+Content-Type: application/json
+
+{
+  "done": true
+}
+
+### Delete a checklist item
+DELETE {{baseUrl}}/checklist-items/{{checklistItemId}}
+
+### Export brief as Markdown (use format=txt for plain text)
+GET {{baseUrl}}/briefs/{{briefId}}/export?format=md

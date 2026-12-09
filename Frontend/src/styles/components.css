@@ -1,3 +1,96 @@
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 236px;
+  background: #fff;
+  border-right: 1px solid #e8e9f0;
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+}
+.brand {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 27px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #2097c9;
+}
+.side-nav { padding: 10px 17px; display: flex; flex-direction: column; gap: 5px; }
+.nav-item {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  color: #626a78;
+  font-size: 12px;
+}
+.nav-item:hover { background: #f4f6f8; color: #20243a; }
+.nav-item.active { background: #edf1ff; color: #405f9e; font-weight: 600; }
+.nav-item svg { flex-shrink: 0; }
+.nav-count { margin-left: auto; color: #626a78; font-size: 12px; }
+.warning-count { background: #fff2c8; color: #87621e; border-radius: 6px; padding: 3px 7px; }
+.sidebar-bottom { margin-top: auto; border-top: 1px solid #e8e9f0; padding: 13px 17px 17px; }
+.gmail-status { min-height: 36px; border-radius: 8px; background: #f0faf5; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; margin-bottom: 10px; }
+.gmail-label, .connected, .disconnected { display: flex; align-items: center; gap: 7px; }
+.disconnected { color: #777d90; }
+.connected-dot { width: 7px; height: 7px; border-radius: 50%; background: #59b88c; }
+.settings-link { margin-bottom: 14px; }
+
+.topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 28px; }
+.page-heading h1 { margin: 0 0 5px; font-size: 23px; line-height: 1.3; letter-spacing: -0.8px; font-weight: 650; }
+.page-heading p, .section-heading p, .all-projects-heading p { color: #777d90; margin: 0; font-size: 12px; }
+.top-actions { display: flex; align-items: center; gap: 11px; }
+.search-box { height: 37px; width: 250px; background: #fff; border: 1px solid #e8e9f0; border-radius: 9px; display: flex; align-items: center; gap: 9px; padding: 0 12px; }
+.search-box input { width: 100%; border: 0; outline: 0; color: #20243a; background: transparent; font-size: 12px; }
+.search-box input::placeholder { color: #777d90; }
+.primary-button, .primary-small { border: 0; border-radius: 9px; background: #93a1ba; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 500; }
+.primary-button { height: 37px; padding: 0 15px; font-size: 12px; white-space: nowrap; }
+.icon-button { height: 37px; width: 37px; border: 1px solid #e8e9f0; background: #fff; border-radius: 9px; color: #52596a; display: grid; place-items: center; }
+.status-badge { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding: 4px 9px; border-radius: 20px; font-size: 10px; font-weight: 500; }
+.status-neutral { background: #f0f2f5; color: #5f6878; }
+.status-warning { background: #fff2c8; color: #87621e; }
+.status-blue { background: #e4ecff; color: #405f9e; }
+.status-success { background: #e2f6e8; color: #39734f; }
+.secondary-button { min-height: 34px; border: 1px solid #e8e9f0; border-radius: 9px; background: #fff; padding: 0 13px; color: #20243a; font-size: 11px; font-weight: 500; }
+.text-button { border: 0; background: transparent; color: #405f9e; font-size: 11px; font-weight: 600; }
+.pagination { min-height: 55px; padding: 10px 16px; border-top: 1px solid #e8e9f0; display: flex; align-items: center; justify-content: space-between; gap: 15px; color: #777d90; font-size: 10px; }
+.pagination-controls { display: flex; align-items: center; gap: 5px; }
+.pagination-controls button { height: 30px; min-width: 30px; padding: 0 9px; border: 1px solid #e8e9f0; border-radius: 8px; background: #fff; color: #52596a; }
+.pagination-controls button.page-active { color: #fff; border-color: #2097c9; background: #2097c9; }
+
+@media (max-width: 1150px) {
+  .sidebar { width: 210px; }
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .top-actions { width: 100%; }
+  .search-box { flex: 1; }
+}
+@media (max-width: 760px) {
+  .sidebar { position: static; width: 100%; min-height: auto; }
+  .brand { height: 60px; }
+  .side-nav { flex-direction: row; overflow-x: auto; padding: 8px 12px; }
+  .nav-item { width: auto; flex-shrink: 0; }
+  .nav-count, .sidebar-bottom { display: none; }
+  .top-actions { flex-wrap: wrap; }
+  .search-box { min-width: 100%; }
+  .pagination { align-items: flex-start; flex-direction: column; }
 /* Search Input */
 .search-box {
   display: flex;
