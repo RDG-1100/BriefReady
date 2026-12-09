@@ -25,7 +25,11 @@ export default function Header({ search, onSearchChange, clerkEnabled = false })
           Import from Gmail
         </Button>
         <ThemeToggle />
-        {clerkEnabled && <UserButton />}
+        {clerkEnabled && (
+          <div className="user-button-wrap">
+            <UserButton />
+          </div>
+        )}
       </div>
     </header>
   );

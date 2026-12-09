@@ -6,7 +6,9 @@ export default function ProjectFilters({ activeFilter, onChange }) {
       {PROJECT_FILTERS.map((filter) => (
         <button
           key={filter}
+          type="button"
           className={activeFilter === filter ? "filter-active" : ""}
+          aria-pressed={activeFilter === filter}
           onClick={() => onChange(filter)}
         >
           {filter}
