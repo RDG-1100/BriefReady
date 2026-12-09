@@ -9,7 +9,6 @@ import {
   Unplug,
   UserRound,
 } from "lucide-react";
-import ThemeToggle from "../common/ThemeToggle";
 import { useGmail } from "../../hooks/useGmail";
 
 export default function ProfileMenu({ onSettingsClick }) {
@@ -121,9 +120,8 @@ export default function ProfileMenu({ onSettingsClick }) {
             )}
           </div>
           <div className="profile-menu-divider" />
-          <ThemeToggle />
           <button
-            className="profile-menu-item"
+            className="profile-menu-item nav-link-button"
             type="button"
             role="menuitem"
             onClick={openSettings}
@@ -134,7 +132,7 @@ export default function ProfileMenu({ onSettingsClick }) {
           <div className="profile-menu-divider" />
           <SignOutButton>
             <button
-              className="profile-menu-item profile-sign-out"
+              className="profile-menu-item nav-link-button profile-sign-out"
               type="button"
               role="menuitem"
             >

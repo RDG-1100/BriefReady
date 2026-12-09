@@ -8,20 +8,20 @@ export default function Pagination({ currentPage, totalPages, totalItems, pageSi
     <div className="pagination">
       <span>Showing {firstItem}-{lastItem} of {totalItems} projects</span>
       <div className="pagination-controls">
-        <button type="button" disabled={currentPage === 1} onClick={() => onPageChange(Math.max(1, currentPage - 1))}>
+        <button className="nav-link-button" type="button" disabled={currentPage === 1} onClick={() => onPageChange(Math.max(1, currentPage - 1))}>
           <ChevronLeft size={15} />Previous
         </button>
         {totalPages > 0 && Array.from({ length: totalPages }, (_, index) => index + 1).map((number) => (
           <button
             type="button"
             key={number}
-            className={currentPage === number ? "page-active" : ""}
+            className={`nav-link-button${currentPage === number ? " page-active" : ""}`}
             onClick={() => onPageChange(number)}
           >
             {number}
           </button>
         ))}
-        <button type="button" disabled={currentPage >= totalPages} onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}>
+        <button className="nav-link-button" type="button" disabled={currentPage >= totalPages} onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}>
           Next<ChevronRight size={15} />
         </button>
       </div>

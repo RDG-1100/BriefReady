@@ -7,7 +7,7 @@ export default function ProjectFilters({ activeFilter, onChange }) {
         <button
           key={value}
           type="button"
-          className={activeFilter === value ? "filter-active" : ""}
+          className={`nav-link-button${activeFilter === value ? " filter-active" : ""}`}
           aria-pressed={activeFilter === value}
           onClick={() => onChange(value)}
         >

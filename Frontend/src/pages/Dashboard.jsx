@@ -10,7 +10,6 @@ import ImportGmailModal from "../components/gmail/ImportGmailModal";
 import GmailSettings from "../components/gmail/GmailSettings";
 
 import StatsOverview from "../components/dashboard/StatsOverview";
-import PriorityProjects from "../components/dashboard/PriorityProjects";
 import ProjectFilters from "../components/dashboard/ProjectFilters";
 import ProjectsTable from "../components/dashboard/ProjectsTable";
 
@@ -80,14 +79,6 @@ export default function Dashboard({ clerkEnabled = false }) {
     currentPage * pageSize
   );
 
-  // Projects requiring clarification
-  const priorityProjects = projects
-    .filter(
-      (project) =>
-        project.status === PROJECT_STATUSES.NEEDS_CLARIFICATION
-    )
-    .slice(0, 3);
-
   // Project filtering
   const handleFilter = (filter) => {
     setActiveFilter(filter);
@@ -115,7 +106,7 @@ export default function Dashboard({ clerkEnabled = false }) {
             <p>Manage your connected services.</p>
           </section>
           <button
-            className="settings-back-button"
+            className="nav-link-button settings-back-button"
             type="button"
             onClick={() => setSettingsView(false)}
           >
@@ -130,8 +121,6 @@ export default function Dashboard({ clerkEnabled = false }) {
             <p>Here's an overview of your client requests.</p>
           </section>
           <StatsOverview counts={counts} />
-
-          <PriorityProjects projects={priorityProjects} />
 
           <section className="section-block all-projects-section">
             <div className="all-projects-heading">

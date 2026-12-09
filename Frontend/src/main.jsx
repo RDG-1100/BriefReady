@@ -8,7 +8,20 @@ const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     {publishableKey ? (
-      <ClerkProvider publishableKey={publishableKey}>
+      <ClerkProvider
+        publishableKey={publishableKey}
+        appearance={{
+          variables: {
+            colorPrimary: "#6D4CFF",
+            colorBackground: "#0E0E16",
+            colorText: "#F5F5FA",
+            colorTextSecondary: "#A1A1B5",
+            colorInputBackground: "#1A1A24",
+            colorInputText: "#F5F5FA",
+            borderRadius: "8px",
+          },
+        }}
+      >
         <App />
       </ClerkProvider>
     ) : (

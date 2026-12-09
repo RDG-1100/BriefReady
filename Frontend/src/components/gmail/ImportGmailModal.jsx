@@ -176,7 +176,7 @@ export default function ImportGmailModal({ onClose, onImported }) {
           <h2 id="import-title">Import from Gmail</h2>
           <button
             type="button"
-            className="modal-close"
+            className="icon-button modal-close"
             onClick={onClose}
             disabled={importing}
             aria-label="Close"

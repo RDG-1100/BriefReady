@@ -10,8 +10,8 @@ export default function Button({
   const variantClassName = {
     primary: "primary-button",
     primarySmall: "primary-small",
-    secondary: "secondary-button",
-    text: "text-button",
+    secondary: "nav-link-button secondary-button",
+    text: "nav-link-button text-button",
   }[variant];
 
   return (
