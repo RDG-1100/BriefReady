@@ -29,11 +29,11 @@ export default function ProjectsTable({
             {projects.map((project) => (
               <tr key={project.id}>
                 <td className="project-name">{project.name}</td>
-                <td>{project.client}</td>
-                <td className="subject-cell">{project.subject}</td>
-                <td>{project.imported}</td>
+                <td>{project.clientEmail || project.client || "—"}</td>
+                <td className="subject-cell">{project.subject || "—"}</td>
+                <td>{project.importedDate || "—"}</td>
                 <td><StatusBadge status={project.status} /></td>
-                <td>{project.updated}</td>
+                <td>{project.updatedDate || "—"}</td>
                 <td className="action-column">
                   <button className="secondary-button" disabled>Review</button>
                 </td>

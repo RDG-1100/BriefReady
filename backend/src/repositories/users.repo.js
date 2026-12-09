@@ -1,42 +1,40 @@
-// TODO(db): swap for prisma
-import { createId } from "../utils/id.js";
-
-const users = new Map();
-const copy = (value) => structuredClone(value);
+import { prisma } from "../config/db.js";
 
 export const usersRepository = {
   async create(data) {
-    const now = new Date();
-    const user = {
-      id: data.id ?? createId(),
-      clerkId: data.clerkId,
-      email: data.email,
-      name: data.name ?? null,
-      createdAt: now,
-      updatedAt: now,
-    };
-    users.set(user.id, user);
-    return copy(user);
+    return prisma.user.create({
+      data: {
+        ...(data.id && { id: data.id }),
+        clerkId: data.clerkId,
+        email: data.email,
+        name: data.name ?? null,
+      },
+    });
   },
   async findById(id) {
-    const user = users.get(id);
-    return user ? copy(user) : null;
+    return prisma.user.findUnique({ where: { id } });
   },
   async findByClerkId(clerkId) {
-    const user = [...users.values()].find((item) => item.clerkId === clerkId);
-    return user ? copy(user) : null;
+    return prisma.user.findUnique({ where: { clerkId } });
   },
   async findOrCreate(data) {
-    const existing = [...users.values()].find(
-      (item) => item.clerkId === data.clerkId,
-    );
-    if (existing) return copy(existing);
-    return this.create(data);
+    return prisma.user.upsert({
+      where: { clerkId: data.clerkId },
+      update: {},
+      create: {
+        ...(data.id && { id: data.id }),
+        clerkId: data.clerkId,
+        email: data.email,
+        name: data.name ?? null,
+      },
+    });
   },
   async deleteById(id) {
-    const user = users.get(id);
-    if (!user) return null;
-    users.delete(id);
-    return copy(user);
+    try {
+      return await prisma.user.delete({ where: { id } });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
 };

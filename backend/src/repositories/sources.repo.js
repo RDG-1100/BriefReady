@@ -1,68 +1,57 @@
-// TODO(db): swap for prisma
-import { createId } from "../utils/id.js";
-
-const sources = new Map();
-const copy = (value) => structuredClone(value);
+import { prisma } from "../config/db.js";
 
 export const sourcesRepository = {
   async create(data) {
-    if (
-      data.gmailMessageId &&
-      [...sources.values()].some(
-        (item) =>
-          item.projectId === data.projectId &&
-          item.gmailMessageId === data.gmailMessageId,
-      )
-    ) {
-      return null;
+    try {
+      return await prisma.source.create({
+        data: {
+          projectId: data.projectId,
+          type: data.type,
+          body: data.body,
+          subject: data.subject ?? null,
+          sender: data.sender ?? null,
+          receivedAt: data.receivedAt ?? null,
+          gmailMessageId: data.gmailMessageId ?? null,
+        },
+      });
+    } catch (error) {
+      if (error?.code === "P2002") return null;
+      throw error;
     }
-    const source = {
-      id: createId(),
-      projectId: data.projectId,
-      type: data.type,
-      body: data.body,
-      subject: data.subject ?? null,
-      sender: data.sender ?? null,
-      receivedAt: data.receivedAt ?? null,
-      gmailMessageId: data.gmailMessageId ?? null,
-      createdAt: new Date(),
-    };
-    sources.set(source.id, source);
-    return copy(source);
   },
   async findById(id) {
-    const source = sources.get(id);
-    return source ? copy(source) : null;
+    return prisma.source.findUnique({ where: { id } });
   },
   async listByProjectId(projectId) {
-    return copy(
-      [...sources.values()]
-        .filter((source) => source.projectId === projectId)
-        .sort((a, b) => a.createdAt - b.createdAt),
-    );
+    return prisma.source.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "asc" },
+    });
   },
   async findByProjectAndGmailId(projectId, gmailMessageId) {
-    const source = [...sources.values()].find(
-      (item) =>
-        item.projectId === projectId &&
-        item.gmailMessageId === gmailMessageId,
-    );
-    return source ? copy(source) : null;
+    if (!gmailMessageId) return null;
+    return prisma.source.findUnique({
+      where: { projectId_gmailMessageId: { projectId, gmailMessageId } },
+    });
   },
   async deleteById(id) {
-    const source = sources.get(id);
-    if (!source) return null;
-    sources.delete(id);
-    return copy(source);
+    try {
+      return await prisma.source.delete({ where: { id } });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async deleteByProjectId(projectId) {
-    const deleted = [];
-    for (const [id, source] of sources) {
-      if (source.projectId === projectId) {
-        sources.delete(id);
-        deleted.push(source);
+    return prisma.$transaction(async (tx) => {
+      const deleted = await tx.source.findMany({
+        where: { projectId },
+        orderBy: { createdAt: "asc" },
+      });
+      if (deleted.length) {
+        await tx.source.deleteMany({ where: { projectId } });
       }
-    }
-    return copy(deleted);
+      return deleted;
+    });
   },
 };

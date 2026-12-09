@@ -1,112 +1,87 @@
-// TODO(db): swap for prisma
-import { createId } from "../utils/id.js";
-
-const analyses = new Map();
-const requirements = new Map();
-const questions = new Map();
-const copy = (value) => structuredClone(value);
+import { prisma } from "../config/db.js";
 
 export const analysisRepository = {
   async create(data) {
-    const now = new Date();
-    const analysis = {
-      id: createId(),
-      projectId: data.projectId,
-      status: "PENDING",
-      summary: null,
-      model: null,
-      rawOutput: null,
-      error: null,
-      createdAt: now,
-      updatedAt: now,
-    };
-    analyses.set(analysis.id, analysis);
-    return copy(analysis);
+    return prisma.analysis.create({
+      data: {
+        projectId: data.projectId,
+      },
+    });
   },
   async findById(id) {
-    const analysis = analyses.get(id);
-    return analysis ? copy(analysis) : null;
+    return prisma.analysis.findUnique({ where: { id } });
   },
   async listByProjectId(projectId) {
-    return copy(
-      [...analyses.values()]
-        .filter((analysis) => analysis.projectId === projectId)
-        .sort((a, b) => b.createdAt - a.createdAt),
-    );
+    return prisma.analysis.findMany({
+      where: { projectId },
+      orderBy: { createdAt: "desc" },
+    });
   },
   async update(id, data) {
-    const analysis = analyses.get(id);
-    if (!analysis) return null;
-    Object.assign(analysis, data, { updatedAt: new Date() });
-    return copy(analysis);
+    try {
+      return await prisma.analysis.update({ where: { id }, data });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async createRequirement(data) {
-    const requirement = { id: createId(), ...data };
-    requirements.set(requirement.id, requirement);
-    return copy(requirement);
+    return prisma.requirement.create({ data });
   },
   async listRequirements(analysisId, type) {
-    return copy(
-      [...requirements.values()]
-        .filter(
-          (item) =>
-            item.analysisId === analysisId && (!type || item.type === type),
-        )
-        .sort((a, b) => a.position - b.position),
-    );
+    return prisma.requirement.findMany({
+      where: { analysisId, ...(type && { type }) },
+      orderBy: { position: "asc" },
+    });
   },
   async findRequirementById(id) {
-    const item = requirements.get(id);
-    return item ? copy(item) : null;
+    return prisma.requirement.findUnique({ where: { id } });
   },
   async createQuestion(data) {
-    const question = { id: createId(), ...data };
-    questions.set(question.id, question);
-    return copy(question);
+    return prisma.question.create({ data });
   },
   async listQuestions(analysisId) {
-    return copy(
-      [...questions.values()]
-        .filter((question) => question.analysisId === analysisId)
-        .sort((a, b) => a.position - b.position),
-    );
+    return prisma.question.findMany({
+      where: { analysisId },
+      orderBy: { position: "asc" },
+    });
   },
   async findQuestionById(id) {
-    const question = questions.get(id);
-    return question ? copy(question) : null;
+    return prisma.question.findUnique({ where: { id } });
   },
   async updateQuestion(id, data) {
-    const question = questions.get(id);
-    if (!question) return null;
-    Object.assign(question, data);
-    return copy(question);
+    try {
+      return await prisma.question.update({ where: { id }, data });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async deleteQuestion(id) {
-    const question = questions.get(id);
-    if (!question) return null;
-    questions.delete(id);
-    return copy(question);
+    try {
+      return await prisma.question.delete({ where: { id } });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async deleteByProjectId(projectId) {
-    const analysisIds = [...analyses.values()]
-      .filter((item) => item.projectId === projectId)
-      .map((item) => item.id);
-    const analysisIdSet = new Set(analysisIds);
-    for (const [id, item] of requirements) {
-      if (analysisIdSet.has(item.analysisId)) requirements.delete(id);
-    }
-    for (const [id, item] of questions) {
-      if (analysisIdSet.has(item.analysisId)) questions.delete(id);
-    }
-    for (const id of analysisIds) analyses.delete(id);
-    return analysisIds;
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.analysis.findMany({
+        where: { projectId },
+        select: { id: true },
+      });
+      const analysisIds = existing.map((item) => item.id);
+      if (analysisIds.length) {
+        await tx.analysis.deleteMany({ where: { projectId } });
+      }
+      return analysisIds;
+    });
   },
   async deleteChildrenByAnalysisId(analysisId) {
-    for (const [id, item] of requirements) {
-      if (item.analysisId === analysisId) requirements.delete(id);
-    }
-    for (const [id, item] of questions) {
-      if (item.analysisId === analysisId) questions.delete(id);
-    }
+    await prisma.$transaction([
+      prisma.question.deleteMany({ where: { analysisId } }),
+      prisma.requirement.deleteMany({ where: { analysisId } }),
+    ]);
   },
 };

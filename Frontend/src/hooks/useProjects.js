@@ -6,11 +6,15 @@ export function useProjects() {
   const { getToken } = useAuth();
   const [projects, setProjects] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const refetch = useCallback(async () => {
+    setError("");
     try {
       const next = await projectService.getProjects(getToken);
       setProjects(Array.isArray(next) ? next : []);
+    } catch (err) {
+      setError(err?.message || "Failed to load projects.");
     } finally {
       setIsLoading(false);
     }
@@ -20,5 +24,5 @@ export function useProjects() {
     refetch();
   }, [refetch]);
 
-  return { projects, isLoading, refetch };
+  return { projects, isLoading, error, refetch };
 }

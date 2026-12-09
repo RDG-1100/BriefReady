@@ -1,6 +1,8 @@
 import { clerkClient } from "@clerk/express";
 import { google } from "googleapis";
+import { prisma } from "../../config/db.js";
 import { ApiError } from "../../utils/ApiError.js";
+import { parseEmailBody } from "./gmail.parser.js";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
@@ -52,4 +54,166 @@ export async function listMessages(clerkId, limit = 20) {
       };
     })
   );
+}
+
+export function decodeBase64Url(data) {
+  if (!data || typeof data !== "string") return "";
+  const base64 = data.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+  return Buffer.from(padded, "base64").toString("utf8");
+}
+
+function collectMimeBodies(part, bodies = { text: [], html: [] }) {
+  if (!part) return bodies;
+  const mimeType = (part.mimeType || "").toLowerCase();
+  if (part.body?.data && !part.filename) {
+    if (mimeType === "text/plain") {
+      bodies.text.push(decodeBase64Url(part.body.data));
+    } else if (mimeType === "text/html") {
+      bodies.html.push(decodeBase64Url(part.body.data));
+    }
+  }
+  if (Array.isArray(part.parts)) {
+    for (const child of part.parts) {
+      collectMimeBodies(child, bodies);
+    }
+  }
+  return bodies;
+}
+
+function extractEmailAddress(fromHeader) {
+  if (!fromHeader || typeof fromHeader !== "string") return null;
+  const match = fromHeader.match(/<([^>]+)>/);
+  const candidate = (match ? match[1] : fromHeader).trim();
+  return candidate || null;
+}
+
+function parseReceivedAt(dateHeader) {
+  if (!dateHeader) return null;
+  const parsed = new Date(dateHeader);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function extractMessageData(gmailMessage) {
+  const headers = Object.fromEntries(
+    (gmailMessage?.payload?.headers ?? []).map((h) => [
+      String(h.name || "").toLowerCase(),
+      h.value,
+    ]),
+  );
+  const { text, html } = collectMimeBodies(gmailMessage?.payload);
+  const textBody = text.join("\n").trim();
+  const htmlBody = html.join("\n").trim();
+  const cleanedBody = parseEmailBody({ textBody, htmlBody });
+  const body = cleanedBody || (gmailMessage?.snippet || "").trim();
+
+  return {
+    gmailMessageId: gmailMessage?.id,
+    subject: headers.subject?.trim() || null,
+    sender: extractEmailAddress(headers.from),
+    receivedAt: parseReceivedAt(headers.date),
+    body,
+  };
+}
+
+export async function importMessages(
+  userId,
+  clerkId,
+  messageIds,
+  gmailClientOverride = null,
+) {
+  const gmail = gmailClientOverride ?? (await getGmail(clerkId));
+  const results = [];
+  const seenInBatch = new Set();
+
+  for (const messageId of messageIds) {
+    if (seenInBatch.has(messageId)) {
+      results.push({ messageId, status: "already_imported" });
+      continue;
+    }
+    seenInBatch.add(messageId);
+
+    try {
+      const response = await gmail.users.messages.get({
+        userId: "me",
+        id: messageId,
+        format: "full",
+      });
+      const extracted = extractMessageData(response.data);
+      if (!extracted.body) {
+        results.push({
+          messageId,
+          status: "failed",
+          error: "Email body is empty",
+        });
+        continue;
+      }
+
+      const outcome = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}), hashtext(${messageId}))`;
+
+        const existing = await tx.source.findFirst({
+          where: {
+            gmailMessageId: messageId,
+            project: { userId },
+          },
+          select: { id: true, projectId: true },
+        });
+        if (existing) {
+          return {
+            messageId,
+            status: "already_imported",
+            projectId: existing.projectId,
+            sourceId: existing.id,
+          };
+        }
+
+        const project = await tx.project.create({
+          data: {
+            userId,
+            title: extracted.subject || "Untitled Gmail Request",
+            clientName: null,
+            status: "DRAFT",
+          },
+        });
+
+        const source = await tx.source.create({
+          data: {
+            projectId: project.id,
+            type: "GMAIL",
+            body: extracted.body,
+            subject: extracted.subject,
+            sender: extracted.sender,
+            receivedAt: extracted.receivedAt,
+            gmailMessageId: messageId,
+          },
+        });
+
+        return {
+          messageId,
+          status: "imported",
+          projectId: project.id,
+          sourceId: source.id,
+        };
+      });
+
+      results.push(outcome);
+    } catch (error) {
+      results.push({
+        messageId,
+        status: "failed",
+        error: error.message || "Failed to import message",
+      });
+    }
+  }
+
+  return {
+    results,
+    summary: {
+      total: messageIds.length,
+      imported: results.filter((r) => r.status === "imported").length,
+      alreadyImported: results.filter((r) => r.status === "already_imported").length,
+      failed: results.filter((r) => r.status === "failed").length,
+    },
+  };
 }

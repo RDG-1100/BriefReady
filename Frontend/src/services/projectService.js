@@ -9,16 +9,29 @@ const STATUS_MAP = {
   ARCHIVED: PROJECT_STATUSES.READY_FOR_BRIEF,
 };
 
+export function formatProjectDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 const getProjects = async (getToken) => {
   const { data } = await apiRequest(getToken, "/projects?limit=100");
-  return data.map((p) => ({
+  return (Array.isArray(data) ? data : []).map((p) => ({
     id: p.id,
     name: p.title,
-    client: p.clientName,
-    clientEmail: p.clientEmail,
-    subject: p.originalSubject,
-    dateImported: p.createdAt,
-    updatedAt: p.updatedAt,
+    client: p.clientName ?? null,
+    clientEmail: p.clientEmail ?? null,
+    subject: p.originalSubject ?? null,
+    createdAt: p.createdAt ?? null,
+    updatedAt: p.updatedAt ?? null,
+    importedDate: formatProjectDate(p.createdAt),
+    updatedDate: formatProjectDate(p.updatedAt),
     status: STATUS_MAP[p.status] ?? p.status,
   }));
 };

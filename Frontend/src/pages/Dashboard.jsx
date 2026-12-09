@@ -14,7 +14,7 @@ import ProjectFilters from "../components/dashboard/ProjectFilters";
 import ProjectsTable from "../components/dashboard/ProjectsTable";
 
 export default function Dashboard({ clerkEnabled = false }) {
-  const { projects, isLoading, refetch } = useProjects();
+  const { projects, isLoading, error: projectsError, refetch } = useProjects();
   const [showImport, setShowImport] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState("All");
@@ -143,6 +143,10 @@ export default function Dashboard({ clerkEnabled = false }) {
             {isLoading ? (
               <div className="table-card loading-state">
                 Loading projects...
+              </div>
+            ) : projectsError ? (
+              <div className="table-card modal-error" role="alert">
+                {projectsError}
               </div>
             ) : (
               <ProjectsTable
