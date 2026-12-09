@@ -6,9 +6,7 @@ export const PROJECT_STATUSES = {
 };
 
 export const PROJECT_FILTERS = [
-  "All",
-  PROJECT_STATUSES.NOT_ANALYSED,
-  PROJECT_STATUSES.NEEDS_CLARIFICATION,
-  PROJECT_STATUSES.AWAITING_CLIENT,
-  PROJECT_STATUSES.READY_FOR_BRIEF,
+  { label: "All", value: "All" },
+  { label: "Not Analyzed", value: PROJECT_STATUSES.NOT_ANALYSED },
+  { label: "Ready for Brief", value: PROJECT_STATUSES.READY_FOR_BRIEF },
 ];

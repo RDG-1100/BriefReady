@@ -1,38 +1,37 @@
 import { Mail } from "lucide-react";
-import { UserButton } from "@clerk/react";
 import SearchBar from "../common/SearchBar";
 import Button from "../common/Button";
-import ThemeToggle from "../common/ThemeToggle";
+import ProfileMenu from "./ProfileMenu";
 
-export default function Header({ search, onSearchChange, onImportClick, clerkEnabled = false }) {
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12
-      ? "Good morning"
-      : hour < 18
-        ? "Good afternoon"
-        : "Good evening";
-
+export default function Header({
+  search,
+  onSearchChange,
+  onImportClick,
+  onSettingsClick,
+  settingsView = false,
+  clerkEnabled = false,
+}) {
   return (
     <header className="topbar">
-      <div className="page-heading">
-        <h1>{greeting}</h1>
-        <p>Here's an overview of your client requests.</p>
+      <div className="brand-lockup">
+        <img src="/brand/briefready-icon-color.svg" alt="" />
+        <span>BriefReady</span>
       </div>
-      <div className="top-actions">
-        <SearchBar value={search} onChange={onSearchChange} />
-        <Button 
-          variant="primary" 
-          icon={<Mail size={16} />}
-          onClick={onImportClick}
-        >
-          Import from Gmail
-        </Button>
-        <ThemeToggle />
+      <div className={`top-actions${settingsView ? " settings-actions" : ""}`}>
+        {!settingsView && (
+          <>
+            <SearchBar value={search} onChange={onSearchChange} />
+            <Button
+              variant="primary"
+              icon={<Mail size={16} />}
+              onClick={onImportClick}
+            >
+              Import from Gmail
+            </Button>
+          </>
+        )}
         {clerkEnabled && (
-          <div className="user-button-wrap">
-            <UserButton />
-          </div>
+          <ProfileMenu onSettingsClick={onSettingsClick} />
         )}
       </div>
     </header>

@@ -3,7 +3,6 @@
 :root {
   color-scheme: light;
   --color-background: #f3f6fb;
-  --color-sidebar: #ffffff;
   --color-surface: #ffffff;
   --color-surface-raised: #f8fafc;
   --color-surface-hover: #f1f5f9;
@@ -32,7 +31,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --color-background: #0b1120;
-  --color-sidebar: #0f172a;
   --color-surface: #151f32;
   --color-surface-raised: #1b2940;
   --color-surface-hover: #22324b;
@@ -104,10 +102,11 @@ input:focus-visible {
 
 .main-content {
   min-width: 0;
+  width: min(100%, 1800px);
   max-width: 1800px;
   min-height: 100vh;
-  margin-left: 248px;
-  padding: 32px clamp(20px, 3vw, 44px);
+  margin: 0 auto;
+  padding: 24px clamp(20px, 3vw, 44px);
 }
 
 ::selection {
@@ -115,23 +114,15 @@ input:focus-visible {
   background: var(--color-accent-soft);
 }
 
-@media (max-width: 1100px) {
-  .main-content {
-    margin-left: 220px;
-    padding: 28px 24px;
-  }
-}
-
 @media (max-width: 760px) {
   .main-content {
     max-width: none;
-    margin-left: 0;
-    padding: 24px 18px 32px;
+    padding: 18px 18px 32px;
   }
 }
 
 @media (max-width: 480px) {
   .main-content {
-    padding: 20px 14px 28px;
+    padding: 16px 14px 28px;
   }
 }

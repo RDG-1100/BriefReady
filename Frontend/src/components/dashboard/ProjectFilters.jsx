@@ -3,15 +3,15 @@ import { PROJECT_FILTERS } from "../../data/projectConstants";
 export default function ProjectFilters({ activeFilter, onChange }) {
   return (
     <div className="filter-tabs">
-      {PROJECT_FILTERS.map((filter) => (
+      {PROJECT_FILTERS.map(({ label, value }) => (
         <button
-          key={filter}
+          key={value}
           type="button"
-          className={activeFilter === filter ? "filter-active" : ""}
-          aria-pressed={activeFilter === filter}
-          onClick={() => onChange(filter)}
+          className={activeFilter === value ? "filter-active" : ""}
+          aria-pressed={activeFilter === value}
+          onClick={() => onChange(value)}
         >
-          {filter}
+          {label}
         </button>
       ))}
     </div>

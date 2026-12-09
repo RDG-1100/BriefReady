@@ -1,44 +1,62 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { useGmail } from "../../hooks/useGmail";
+import { apiRequest } from "../../services/apiClient";
+import { projectService } from "../../services/projectService";
 
-const API = import.meta.env.VITE_API_URL;
-
-// Set to true while the DB isn't ready: the Import button will just
-// simulate success so you can test the full UI flow.
-const SIMULATE_IMPORT = true;
+function getClientName(from) {
+  const sender = from?.trim() || "";
+  return sender.match(/^"?([^"<]+?)"?\s*<[^>]+>$/)?.[1]?.trim() || sender;
+}
 
 export default function ImportGmailModal({ onClose, onImported }) {
   const { getToken } = useAuth();
-  const { connected, loading, connect } = useGmail();
+  const {
+    connected,
+    loading,
+    error: statusError,
+    statusMessage,
+    connectionError,
+    connect,
+    refresh,
+  } = useGmail();
   const [emails, setEmails] = useState([]);
   const [selected, setSelected] = useState(new Set());
   const [fetching, setFetching] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
-
-  async function api(path, options = {}) {
-    const token = await getToken();
-    const res = await fetch(`${API}${path}`, {
-      ...options,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Request failed");
-    return data;
-  }
+  const [projectIdsByMessage, setProjectIdsByMessage] = useState({});
 
   useEffect(() => {
-    if (!connected) return;
+    let active = true;
+    if (!connected) {
+      setEmails([]);
+      return () => {
+        active = false;
+      };
+    }
+
     setFetching(true);
-    api("/gmail/messages?limit=20")
-      .then((d) => setEmails(d.data))
-      .catch((e) => setError(e.message))
-      .finally(() => setFetching(false));
-  }, [connected]);
+    setError("");
+    apiRequest(getToken, "/gmail/messages?limit=20")
+      .then((d) => {
+        if (!Array.isArray(d?.data)) {
+          throw new Error("The Gmail messages response did not contain a message list.");
+        }
+        if (active) setEmails(d.data);
+      })
+      .catch((e) => {
+        if (active) setError(e.message);
+        if (e.status === 403) refresh();
+      })
+      .finally(() => {
+        if (active) setFetching(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [connected, getToken, refresh]);
 
   // Newest first
   const sortedEmails = useMemo(
@@ -65,18 +83,80 @@ export default function ImportGmailModal({ onClose, onImported }) {
   async function handleImport() {
     setImporting(true);
     setError("");
-    try {
-      if (!SIMULATE_IMPORT) {
-        await api("/gmail/import", {
-          method: "POST",
-          body: JSON.stringify({ messageIds: [...selected] }),
+    const selectedMessages = sortedEmails.filter((message) =>
+      selected.has(message.id)
+    );
+    let createdProjects = 0;
+    const importedIds = new Set();
+    const failures = [];
+    for (const message of selectedMessages) {
+      const subject = message.subject?.trim() || "(no subject)";
+      try {
+        if (!message.body?.trim()) {
+          throw new Error("This email has no readable body to import.");
+        }
+
+        const senderName = getClientName(message.from);
+        let projectId = projectIdsByMessage[message.id];
+        if (!projectId) {
+          const projectPayload = { title: subject.slice(0, 200) };
+          if (senderName) projectPayload.clientName = senderName;
+          if (message.fromEmail) projectPayload.clientEmail = message.fromEmail;
+          const project = await projectService.createProject(getToken, projectPayload);
+          createdProjects += 1;
+          if (!project?.id) {
+            throw new Error("The project creation response did not include an ID.");
+          }
+          projectId = project.id;
+          setProjectIdsByMessage((current) => ({
+            ...current,
+            [message.id]: projectId,
+          }));
+        }
+
+        await projectService.createSource(getToken, projectId, {
+          subject: subject.slice(0, 500),
+          body: message.body.trim(),
+          sender: message.from?.slice(0, 500) || undefined,
+          receivedAt: message.date || undefined,
+          gmailMessageId: message.id,
         });
+        importedIds.add(message.id);
+        setProjectIdsByMessage((current) => {
+          const next = { ...current };
+          delete next[message.id];
+          return next;
+        });
+      } catch (importError) {
+        failures.push(`${subject}: ${importError.message}`);
       }
-      await onImported?.();
+    }
+
+    setSelected((current) =>
+      new Set([...current].filter((id) => !importedIds.has(id))),
+    );
+
+    let refreshError = "";
+    if (importedIds.size > 0 || createdProjects > 0) {
+      try {
+        await onImported?.();
+      } catch (e) {
+        refreshError = `Dashboard refresh failed: ${e.message}`;
+      }
+    }
+
+    const summary = importedIds.size
+      ? `Imported ${importedIds.size} of ${selectedMessages.length} selected email(s).`
+      : "";
+    const failureDetails = failures.join(" ");
+    const finalMessage = [summary, failureDetails, refreshError]
+      .filter(Boolean)
+      .join(" ");
+    setImporting(false);
+    if (finalMessage) {
+      setError(finalMessage);
+    } else {
       onClose();
-    } catch (e) {
-      setError(e.message);
-      setImporting(false);
     }
   }
 
@@ -94,7 +174,13 @@ export default function ImportGmailModal({ onClose, onImported }) {
       >
         <div className="modal-header">
           <h2 id="import-title">Import from Gmail</h2>
-          <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className="modal-close"
+            onClick={onClose}
+            disabled={importing}
+            aria-label="Close"
+          >
             ✕
           </button>
         </div>
@@ -109,10 +195,29 @@ export default function ImportGmailModal({ onClose, onImported }) {
         <div className="modal-body">
           {loading && <p>Checking Gmail connection...</p>}
 
-          {!loading && !connected && (
+          {!loading && !connected && statusError && (
             <div className="modal-center">
-              <p>Connect your Gmail to choose emails to import.</p>
+              <p className="modal-error" role="alert">{statusError}</p>
+              <button type="button" className="secondary-button" onClick={refresh}>
+                Retry connection check
+              </button>
               <button type="button" className="primary-button" onClick={connect}>
+                Reconnect Gmail
+              </button>
+            </div>
+          )}
+
+          {!loading && !connected && !statusError && (
+            <div className="modal-center">
+              <p>{statusMessage || "Connect your Gmail to choose emails to import."}</p>
+              {connectionError && (
+                <p className="modal-error" role="alert">{connectionError}</p>
+              )}
+              <button
+                type="button"
+                className="primary-button"
+                onClick={connect}
+              >
                 Connect Gmail
               </button>
             </div>
@@ -122,6 +227,12 @@ export default function ImportGmailModal({ onClose, onImported }) {
 
           {connected && !fetching && sortedEmails.length === 0 && !error && (
             <p>No emails found.</p>
+          )}
+
+          {connected && (
+            <p className="gmail-import-note">
+              Import saves the full readable email body to each project source.
+            </p>
           )}
 
           {error && <p className="modal-error">{error}</p>}

@@ -1,25 +1,40 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
+import { apiRequest } from "../services/apiClient";
 
-const API = import.meta.env.VITE_API_URL; // http://localhost:5000/api/v1
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
 export function useGmail() {
   const { getToken } = useAuth();
   const { user } = useUser();
   const [connected, setConnected] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [connectionError, setConnectionError] = useState("");
 
   const refresh = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setStatusMessage("");
     try {
-      const token = await getToken();
-      const res = await fetch(`${API}/gmail/status`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      setConnected(!!data.connected);
-    } catch {
+      const data = await apiRequest(getToken, "/gmail/status");
+      if (!data || typeof data.connected !== "boolean") {
+        throw new Error("Gmail status response did not contain a connection state.");
+      }
+
+      setConnected(data.connected);
+      setAccountEmail(data.connected ? data.emailAddress || "" : "");
+      setStatusMessage(data.connected ? "" : data.message || "");
+    } catch (requestError) {
       setConnected(false);
+      setAccountEmail("");
+      const detail =
+        requestError instanceof TypeError
+          ? `${requestError.message} (no HTTP response)`
+          : requestError.message || "Unknown error";
+      setError(`Unable to check Gmail status: ${detail}`);
     } finally {
       setLoading(false);
     }
@@ -30,23 +45,36 @@ export function useGmail() {
   }, [refresh]);
 
   const connect = useCallback(async () => {
-    if (!user) return;
-    const redirectUrl = window.location.href;
-
-    // Signed in with Google already: ask for the extra scope
-    const google = user.externalAccounts.find((a) => a.provider === "google");
-    const res = google
-      ? await google.reauthorize({ additionalScopes: [GMAIL_SCOPE], redirectUrl })
-      : await user.createExternalAccount({
-          strategy: "oauth_google",
-          additionalScopes: [GMAIL_SCOPE],
-          redirectUrl,
-        });
-
-    // Clerk returns a URL; send the browser there
-    const url = res.verification?.externalVerificationRedirectURL;
-    if (url) window.location.href = url.href;
+    setConnectionError("");
+    try {
+      if (!user) throw new Error("Your account is not available.");
+      const redirectUrl = window.location.href;
+      const google = user.externalAccounts?.find(
+        (account) => account.provider === "google",
+      );
+      const res = google
+        ? await google.reauthorize({ additionalScopes: [GMAIL_SCOPE], redirectUrl })
+        : await user.createExternalAccount({
+            strategy: "oauth_google",
+            additionalScopes: [GMAIL_SCOPE],
+            redirectUrl,
+          });
+      const url = res.verification?.externalVerificationRedirectURL;
+      if (!url) throw new Error("Clerk did not provide a Gmail authorization link.");
+      window.location.href = url.href;
+    } catch (connectionError) {
+      setConnectionError(connectionError.message || "Unable to connect Gmail.");
+    }
   }, [user]);
 
-  return { connected, loading, connect, refresh };
+  return {
+    connected,
+    accountEmail,
+    loading,
+    error,
+    statusMessage,
+    connectionError,
+    connect,
+    refresh,
+  };
 }

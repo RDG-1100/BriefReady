@@ -1,7 +1,6 @@
-export default function MainLayout({ sidebar, children }) {
+export default function MainLayout({ children }) {
   return (
     <div className="app-shell">
-      {sidebar}
       <main className="main-content">{children}</main>
     </div>
   );

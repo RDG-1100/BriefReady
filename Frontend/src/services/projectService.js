@@ -1,20 +1,5 @@
 import { PROJECT_STATUSES } from "../data/projectConstants";
-
-const API = import.meta.env.VITE_API_URL;
-
-async function authFetch(path, options = {}) {
-  const token = await window.Clerk?.session?.getToken();
-  const res = await fetch(`${API}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "Request failed");
-  return data;
-}
+import { apiRequest } from "./apiClient";
 
 // Backend status -> dashboard status
 const STATUS_MAP = {
@@ -24,8 +9,8 @@ const STATUS_MAP = {
   ARCHIVED: PROJECT_STATUSES.READY_FOR_BRIEF,
 };
 
-const getProjects = async () => {
-  const { data } = await authFetch("/projects?limit=100");
+const getProjects = async (getToken) => {
+  const { data } = await apiRequest(getToken, "/projects?limit=100");
   return data.map((p) => ({
     id: p.id,
     name: p.title,
@@ -38,6 +23,20 @@ const getProjects = async () => {
   }));
 };
 
+const createProject = (getToken, project) =>
+  apiRequest(getToken, "/projects", {
+    method: "POST",
+    body: JSON.stringify(project),
+  });
+
+const createSource = (getToken, projectId, source) =>
+  apiRequest(getToken, `/projects/${encodeURIComponent(projectId)}/sources`, {
+    method: "POST",
+    body: JSON.stringify(source),
+  });
+
 export const projectService = {
   getProjects,
+  createProject,
+  createSource,
 };

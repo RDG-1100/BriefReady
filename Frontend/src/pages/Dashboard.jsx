@@ -5,9 +5,9 @@ import { PROJECT_STATUSES } from "../data/projectConstants";
 import { useProjects } from "../hooks/useProjects";
 
 import Header from "../components/layout/Header";
-import Sidebar from "../components/layout/Sidebar";
 import MainLayout from "../components/layout/MainLayout";
 import ImportGmailModal from "../components/gmail/ImportGmailModal";
+import GmailSettings from "../components/gmail/GmailSettings";
 
 import StatsOverview from "../components/dashboard/StatsOverview";
 import PriorityProjects from "../components/dashboard/PriorityProjects";
@@ -18,12 +18,19 @@ export default function Dashboard({ clerkEnabled = false }) {
   const { projects, isLoading, refetch } = useProjects();
   const [showImport, setShowImport] = useState(false);
 
-  const [activeNav, setActiveNav] = useState("Dashboard");
   const [activeFilter, setActiveFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [settingsView, setSettingsView] = useState(false);
 
   const pageSize = 6;
+  const hour = new Date().getHours();
+  const greeting =
+    hour < 12
+      ? "Good morning"
+      : hour < 18
+        ? "Good afternoon"
+        : "Good evening";
 
   // Dashboard statistics
   const counts = useMemo(
@@ -32,10 +39,6 @@ export default function Dashboard({ clerkEnabled = false }) {
       needsAttention: projects.filter(
         (project) =>
           project.status === PROJECT_STATUSES.NEEDS_CLARIFICATION
-      ).length,
-      awaitingClient: projects.filter(
-        (project) =>
-          project.status === PROJECT_STATUSES.AWAITING_CLIENT
       ).length,
       readyForBrief: projects.filter(
         (project) =>
@@ -85,33 +88,19 @@ export default function Dashboard({ clerkEnabled = false }) {
     )
     .slice(0, 3);
 
-  // Sidebar navigation
-  const handleNavigate = (label, filter) => {
-    setActiveNav(label);
-    setActiveFilter(filter);
-    setPage(1);
-  };
-
   // Project filtering
   const handleFilter = (filter) => {
     setActiveFilter(filter);
-    setActiveNav("All Projects");
     setPage(1);
   };
 
   return (
-    <MainLayout
-      sidebar={
-        <Sidebar
-          activeNav={activeNav}
-          projectCounts={counts}
-          onNavigate={handleNavigate}
-        />
-      }
-    >
+    <MainLayout>
       <Header
         search={search}
         clerkEnabled={clerkEnabled}
+        settingsView={settingsView}
+        onSettingsClick={() => setSettingsView(true)}
         onImportClick={() => setShowImport(true)}
         onSearchChange={(value) => {
           setSearch(value);
@@ -119,50 +108,73 @@ export default function Dashboard({ clerkEnabled = false }) {
         }}
       />
 
-      <StatsOverview counts={counts} />
+      {settingsView ? (
+        <>
+          <section className="page-heading settings-page-intro">
+            <h1>Settings</h1>
+            <p>Manage your connected services.</p>
+          </section>
+          <button
+            className="settings-back-button"
+            type="button"
+            onClick={() => setSettingsView(false)}
+          >
+            Back to dashboard
+          </button>
+          <GmailSettings />
+        </>
+      ) : (
+        <>
+          <section className="page-heading dashboard-intro" aria-labelledby="dashboard-greeting">
+            <h1 id="dashboard-greeting">{greeting}</h1>
+            <p>Here's an overview of your client requests.</p>
+          </section>
+          <StatsOverview counts={counts} />
 
-      <PriorityProjects projects={priorityProjects} />
+          <PriorityProjects projects={priorityProjects} />
 
-      <section className="section-block all-projects-section">
-        <div className="all-projects-heading">
-          <div>
-            <h2>All projects</h2>
-            <p>
-              Showing {filteredProjects.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
-              {"–"}
-              {Math.min(currentPage * pageSize, filteredProjects.length)}
-              {" "}of {filteredProjects.length} projects
-            </p>
-          </div>
+          <section className="section-block all-projects-section">
+            <div className="all-projects-heading">
+              <div>
+                <h2>All projects</h2>
+                <p>
+                  Showing {filteredProjects.length === 0 ? 0 : (currentPage - 1) * pageSize + 1}
+                  {"–"}
+                  {Math.min(currentPage * pageSize, filteredProjects.length)}
+                  {" "}of {filteredProjects.length} projects
+                </p>
+              </div>
 
-          <ProjectFilters
-            activeFilter={activeFilter}
-            onChange={handleFilter}
-          />
-        </div>
+              <ProjectFilters
+                activeFilter={activeFilter}
+                onChange={handleFilter}
+              />
+            </div>
 
-        {isLoading ? (
-          <div className="table-card loading-state">
-            Loading projects...
-          </div>
-        ) : (
-          <ProjectsTable
-            projects={visibleProjects}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={filteredProjects.length}
-            pageSize={pageSize}
-            onPageChange={setPage}
-          />
-        )}
-      </section>
+            {isLoading ? (
+              <div className="table-card loading-state">
+                Loading projects...
+              </div>
+            ) : (
+              <ProjectsTable
+                projects={visibleProjects}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                totalItems={filteredProjects.length}
+                pageSize={pageSize}
+                onPageChange={setPage}
+              />
+            )}
+          </section>
 
-      <footer className="dashboard-footer">
-        <span>© 2026 BriefReady</span>
-        <span>
-          Helping freelancers start projects with clarity.
-        </span>
-      </footer>
+          <footer className="dashboard-footer">
+            <span>© 2026 BriefReady</span>
+            <span>
+              Helping freelancers start projects with clarity.
+            </span>
+          </footer>
+        </>
+      )}
 
       {showImport && (
         <ImportGmailModal
