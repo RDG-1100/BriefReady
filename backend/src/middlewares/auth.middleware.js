@@ -1,40 +1,50 @@
-import { getAuth } from "@clerk/express";
+import { getAuth, clerkClient } from "@clerk/express";
 import { usersRepository } from "../repositories/users.repo.js";
 import { ApiError } from "../utils/ApiError.js";
 
+const DEV_USER = {
+  id: "dev-user",
+  clerkId: "dev-clerk",
+  email: "dev@example.com",
+  name: null,
+};
+
 export async function requireUser(req, res, next) {
   try {
-    if (process.env.DEV_AUTH_BYPASS === "true") {
-      await usersRepository.findOrCreate({
-        id: "dev-user",
-        clerkId: "dev-clerk",
-        email: "dev@example.com",
-        name: null,
-      });
-      req.user = {
-        id: "dev-user",
-        clerkId: "dev-clerk",
-        email: "dev@example.com",
-      };
+    // Dev bypass: never allowed in production
+    if (
+      process.env.DEV_AUTH_BYPASS === "true" &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      req.user = await usersRepository.findOrCreate(DEV_USER);
       return next();
     }
 
-    if (!req.auth && !process.env.CLERK_SECRET_KEY) {
-      throw new ApiError(401, "Authentication required");
+    if (!process.env.CLERK_SECRET_KEY) {
+      throw new ApiError(500, "Auth is not configured");
     }
-    const { userId, sessionClaims } = getAuth(req);
+
+    const { userId } = getAuth(req);
     if (!userId) throw new ApiError(401, "Authentication required");
 
-    const claims = sessionClaims ?? {};
-    const email = claims.email ?? claims.email_address ?? `${userId}@clerk.local`;
-    const name =
-      claims.name ??
-      [claims.given_name, claims.family_name].filter(Boolean).join(" ");
-    req.user = await usersRepository.findOrCreate({
-      clerkId: userId,
-      email,
-      name: name || null,
-    });
+    // Fast path: already in our store
+    let user = await usersRepository.findByClerkId(userId);
+
+    // First request from this user: pull profile from Clerk once
+    if (!user) {
+      const cu = await clerkClient.users.getUser(userId);
+      const primary =
+        cu.emailAddresses.find((e) => e.id === cu.primaryEmailAddressId) ??
+        cu.emailAddresses[0];
+
+      user = await usersRepository.findOrCreate({
+        clerkId: userId,
+        email: primary?.emailAddress ?? null,
+        name: [cu.firstName, cu.lastName].filter(Boolean).join(" ") || null,
+      });
+    }
+
+    req.user = user;
     return next();
   } catch (error) {
     return next(error);

@@ -23,8 +23,12 @@ export const usersRepository = {
     return user ? copy(user) : null;
   },
   async findByClerkId(clerkId) {
-    const user = [...users.values()].find((item) => item.clerkId === clerkId);
-    return user ? copy(user) : null;
+    for (const u of users.values()) {
+      if (u.clerkId === clerkId) {
+        return u;
+      }
+    }
+    return null;
   },
   async findOrCreate(data) {
     const existing = [...users.values()].find(
