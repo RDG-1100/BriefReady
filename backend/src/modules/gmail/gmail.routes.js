@@ -1,7 +1,12 @@
 import { Router } from "express";
+import { z } from "zod";
 import { requireUser } from "../../middlewares/auth.middleware.js";
-import { getStatus, listMessages } from "./gmail.service.js";
+import { validate } from "../../middlewares/validate.middleware.js";
+import { asyncHandler } from "../../utils/asyncHandler.js";
+import { gmailImportBodySchema } from "./gmail.schema.js";
+import { getStatus, importMessages, listMessages } from "./gmail.service.js";
 
+const emptySchema = z.object({});
 const router = Router();
 router.use(requireUser);
 
@@ -15,5 +20,19 @@ router.get("/messages", async (req, res, next) => {
     res.json({ data: await listMessages(req.user.clerkId, limit) });
   } catch (e) { next(e); }
 });
+
+router.post(
+  "/import",
+  validate({ body: gmailImportBodySchema, params: emptySchema, query: emptySchema }),
+  asyncHandler(async (req, res) => {
+    const result = await importMessages(
+      req.user.id,
+      req.user.clerkId,
+      req.body.messageIds,
+    );
+    const statusCode = result.summary.imported > 0 ? 201 : 200;
+    res.status(statusCode).json(result);
+  }),
+);
 
 export default router;

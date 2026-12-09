@@ -2,12 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { useGmail } from "../../hooks/useGmail";
 import { apiRequest } from "../../services/apiClient";
-import { projectService } from "../../services/projectService";
-
-function getClientName(from) {
-  const sender = from?.trim() || "";
-  return sender.match(/^"?([^"<]+?)"?\s*<[^>]+>$/)?.[1]?.trim() || sender;
-}
 
 export default function ImportGmailModal({ onClose, onImported }) {
   const { getToken } = useAuth();
@@ -25,7 +19,7 @@ export default function ImportGmailModal({ onClose, onImported }) {
   const [fetching, setFetching] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
-  const [projectIdsByMessage, setProjectIdsByMessage] = useState({});
+  const [importFeedback, setImportFeedback] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -81,82 +75,71 @@ export default function ImportGmailModal({ onClose, onImported }) {
     setSelected(allSelected ? new Set() : new Set(sortedEmails.map((m) => m.id)));
 
   async function handleImport() {
+    if (importing || selected.size === 0) return;
     setImporting(true);
     setError("");
-    const selectedMessages = sortedEmails.filter((message) =>
-      selected.has(message.id)
-    );
-    let createdProjects = 0;
-    const importedIds = new Set();
-    const failures = [];
-    for (const message of selectedMessages) {
-      const subject = message.subject?.trim() || "(no subject)";
-      try {
-        if (!message.body?.trim()) {
-          throw new Error("This email has no readable body to import.");
-        }
+    setImportFeedback(null);
 
-        const senderName = getClientName(message.from);
-        let projectId = projectIdsByMessage[message.id];
-        if (!projectId) {
-          const projectPayload = { title: subject.slice(0, 200) };
-          if (senderName) projectPayload.clientName = senderName;
-          if (message.fromEmail) projectPayload.clientEmail = message.fromEmail;
-          const project = await projectService.createProject(getToken, projectPayload);
-          createdProjects += 1;
-          if (!project?.id) {
-            throw new Error("The project creation response did not include an ID.");
-          }
-          projectId = project.id;
-          setProjectIdsByMessage((current) => ({
-            ...current,
-            [message.id]: projectId,
-          }));
-        }
+    try {
+      const response = await apiRequest(getToken, "/gmail/import", {
+        method: "POST",
+        body: JSON.stringify({ messageIds: [...selected] }),
+      });
 
-        await projectService.createSource(getToken, projectId, {
-          subject: subject.slice(0, 500),
-          body: message.body.trim(),
-          sender: message.from?.slice(0, 500) || undefined,
-          receivedAt: message.date || undefined,
-          gmailMessageId: message.id,
-        });
-        importedIds.add(message.id);
-        setProjectIdsByMessage((current) => {
-          const next = { ...current };
-          delete next[message.id];
-          return next;
-        });
-      } catch (importError) {
-        failures.push(`${subject}: ${importError.message}`);
+      const results = Array.isArray(response?.results) ? response.results : [];
+      const importedCount =
+        response?.summary?.imported ??
+        results.filter((r) => r.status === "imported").length;
+      const alreadyImportedCount =
+        response?.summary?.alreadyImported ??
+        results.filter((r) => r.status === "already_imported").length;
+      const failedItems = results.filter((r) => r.status === "failed");
+      const failedCount = response?.summary?.failed ?? failedItems.length;
+
+      const handledIds = new Set(
+        results
+          .filter((r) => r.status === "imported" || r.status === "already_imported")
+          .map((r) => r.messageId),
+      );
+      if (handledIds.size > 0) {
+        setSelected(
+          (current) => new Set([...current].filter((id) => !handledIds.has(id))),
+        );
       }
-    }
 
-    setSelected((current) =>
-      new Set([...current].filter((id) => !importedIds.has(id))),
-    );
-
-    let refreshError = "";
-    if (importedIds.size > 0 || createdProjects > 0) {
-      try {
-        await onImported?.();
-      } catch (e) {
-        refreshError = `Dashboard refresh failed: ${e.message}`;
+      let refreshError = "";
+      if (importedCount > 0) {
+        try {
+          await onImported?.();
+        } catch (refreshErr) {
+          refreshError = `Dashboard refresh failed: ${refreshErr.message}`;
+        }
       }
-    }
 
-    const summary = importedIds.size
-      ? `Imported ${importedIds.size} of ${selectedMessages.length} selected email(s).`
-      : "";
-    const failureDetails = failures.join(" ");
-    const finalMessage = [summary, failureDetails, refreshError]
-      .filter(Boolean)
-      .join(" ");
-    setImporting(false);
-    if (finalMessage) {
-      setError(finalMessage);
-    } else {
-      onClose();
+      const emailById = new Map(emails.map((m) => [m.id, m]));
+      const failureDetails = failedItems.map((item) => {
+        const subject = emailById.get(item.messageId)?.subject || item.messageId;
+        return `${subject}: ${item.error || "Failed to import"}`;
+      });
+
+      if (failedCount === 0 && alreadyImportedCount === 0 && !refreshError && importedCount > 0) {
+        onClose();
+        return;
+      }
+
+      setImportFeedback({
+        imported: importedCount,
+        alreadyImported: alreadyImportedCount,
+        failed: failedCount,
+        failureDetails,
+      });
+      if (refreshError) {
+        setError(refreshError);
+      }
+    } catch (importErr) {
+      setError(importErr.message || "Failed to import selected emails.");
+    } finally {
+      setImporting(false);
     }
   }
 
@@ -235,7 +218,23 @@ export default function ImportGmailModal({ onClose, onImported }) {
             </p>
           )}
 
-          {error && <p className="modal-error">{error}</p>}
+          {importFeedback && (
+            <div className={importFeedback.failed > 0 ? "modal-error" : "gmail-import-note"} role="status">
+              <p>
+                Imported: {importFeedback.imported} · Already imported:{" "}
+                {importFeedback.alreadyImported} · Failed: {importFeedback.failed}
+              </p>
+              {importFeedback.failureDetails.length > 0 && (
+                <ul>
+                  {importFeedback.failureDetails.map((detail, index) => (
+                    <li key={index}>{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {error && <p className="modal-error" role="alert">{error}</p>}
 
           {sortedEmails.map((m) => (
             <label

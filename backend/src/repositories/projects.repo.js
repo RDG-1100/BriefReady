@@ -1,57 +1,73 @@
-// TODO(db): swap for prisma
-import { createId } from "../utils/id.js";
-
-const projects = new Map();
-const copy = (value) => structuredClone(value);
+import { prisma } from "../config/db.js";
 
 export const projectsRepository = {
   async create(data) {
-    const now = new Date();
-    const project = {
-      id: createId(),
-      userId: data.userId,
-      title: data.title,
-      clientName: data.clientName ?? null,
-      status: "DRAFT",
-      createdAt: now,
-      updatedAt: now,
-    };
-    projects.set(project.id, project);
-    return copy(project);
+    return prisma.project.create({
+      data: {
+        userId: data.userId,
+        title: data.title,
+        clientName: data.clientName ?? null,
+      },
+    });
   },
   async findById(id) {
-    const project = projects.get(id);
-    return project ? copy(project) : null;
+    return prisma.project.findUnique({ where: { id } });
   },
-  async listByUserId(userId, { status, search, page, limit }) {
-    const filtered = [...projects.values()].filter((project) => {
-      const matchesStatus = !status || project.status === status;
-      const term = search?.toLocaleLowerCase();
-      const matchesSearch =
-        !term ||
-        project.title.toLocaleLowerCase().includes(term) ||
-        project.clientName?.toLocaleLowerCase().includes(term);
-      return project.userId === userId && matchesStatus && matchesSearch;
-    });
-    const start = (page - 1) * limit;
-    return {
-      data: copy(filtered.slice(start, start + limit)),
-      total: filtered.length,
+  async listByUserId(userId, { status, search, page = 1, limit = 20 }) {
+    const term = search?.trim();
+    const where = {
+      userId,
+      ...(status && { status }),
+      ...(term && {
+        OR: [
+          { title: { contains: term, mode: "insensitive" } },
+          { clientName: { contains: term, mode: "insensitive" } },
+        ],
+      }),
     };
+    const [rows, total] = await prisma.$transaction([
+      prisma.project.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: "desc" },
+        include: {
+          sources: {
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: {
+              sender: true,
+              subject: true,
+            },
+          },
+        },
+      }),
+      prisma.project.count({ where }),
+    ]);
+    const data = rows.map(({ sources, ...project }) => ({
+      ...project,
+      clientEmail: sources[0]?.sender ?? null,
+      originalSubject: sources[0]?.subject ?? null,
+    }));
+    return { data, total };
   },
   async update(id, data) {
-    const project = projects.get(id);
-    if (!project) return null;
-    Object.assign(project, data, { updatedAt: new Date() });
-    return copy(project);
+    try {
+      return await prisma.project.update({ where: { id }, data });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async deleteById(id) {
-    const project = projects.get(id);
-    if (!project) return null;
-    projects.delete(id);
-    return copy(project);
+    try {
+      return await prisma.project.delete({ where: { id } });
+    } catch (error) {
+      if (error?.code === "P2025") return null;
+      throw error;
+    }
   },
   async listByUserIdAll(userId) {
-    return copy([...projects.values()].filter((item) => item.userId === userId));
+    return prisma.project.findMany({ where: { userId } });
   },
 };
