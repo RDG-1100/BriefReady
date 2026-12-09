@@ -1,0 +1,43 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import { clerkMiddleware } from "@clerk/express";
+import { notFound, errorHandler } from "./middlewares/error.middleware.js";
+import { generalLimiter } from "./middlewares/rateLimit.middleware.js";
+import webhookRoutes from "./modules/webhooks/clerk.webhook.js";
+import userRoutes from "./modules/users/users.routes.js";
+import gmailRoutes from "./modules/gmail/gmail.routes.js";
+import projectRoutes from "./modules/projects/projects.routes.js";
+import sourceRoutes from "./modules/sources/sources.routes.js";
+import analysisRoutes from "./modules/analysis/analysis.routes.js";
+import briefRoutes from "./modules/briefs/briefs.routes.js";
+
+const app = express();
+
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
+
+app.use("/api/v1/webhooks", webhookRoutes);
+app.use(express.json({ limit: "1mb" }));
+if (
+  process.env.CLERK_SECRET_KEY &&
+  process.env.DEV_AUTH_BYPASS !== "true"
+) {
+  app.use(clerkMiddleware());
+}
+app.use(generalLimiter);
+
+app.get("/health", (req, res) => res.json({ ok: true }));
+app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/gmail", gmailRoutes);
+app.use("/api/v1/projects", projectRoutes);
+app.use("/api/v1", sourceRoutes);
+app.use("/api/v1", analysisRoutes);
+app.use("/api/v1", briefRoutes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+export default app;

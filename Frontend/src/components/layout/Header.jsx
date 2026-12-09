@@ -1,9 +1,10 @@
 import { Mail } from "lucide-react";
+import { UserButton } from "@clerk/react";
 import SearchBar from "../common/SearchBar";
 import Button from "../common/Button";
 import ThemeToggle from "../common/ThemeToggle";
 
-export default function Header({ search, onSearchChange }) {
+export default function Header({ search, onSearchChange, clerkEnabled = false }) {
   const hour = new Date().getHours();
   const greeting =
     hour < 12
@@ -24,6 +25,11 @@ export default function Header({ search, onSearchChange }) {
           Import from Gmail
         </Button>
         <ThemeToggle />
+        {clerkEnabled && (
+          <div className="user-button-wrap">
+            <UserButton />
+          </div>
+        )}
       </div>
     </header>
   );
