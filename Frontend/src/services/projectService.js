@@ -107,6 +107,26 @@ const getProjectSources = async (getToken, projectId) => {
   return sources;
 };
 
+const runProjectAnalysis = (getToken, projectId, sourceIds) =>
+  apiRequest(getToken, `/projects/${encodeURIComponent(projectId)}/analyses`, {
+    method: "POST",
+    body: JSON.stringify(sourceIds ? { sourceIds } : {}),
+  });
+
+const getAnalysisById = (getToken, analysisId) =>
+  apiRequest(getToken, `/analyses/${encodeURIComponent(analysisId)}`);
+
+const getLatestProjectAnalysis = async (getToken, projectId) => {
+  const listRes = await apiRequest(
+    getToken,
+    `/projects/${encodeURIComponent(projectId)}/analyses?page=1&limit=1`,
+  );
+  const latest = listRes?.data?.[0];
+  if (!latest) return null;
+  if (latest.status !== "DONE") return latest;
+  return getAnalysisById(getToken, latest.id);
+};
+
 export const projectService = {
   getProjects,
   createProject,
@@ -114,4 +134,7 @@ export const projectService = {
   getMissingDetailCount,
   getBriefByProject,
   getProjectSources,
+  runProjectAnalysis,
+  getAnalysisById,
+  getLatestProjectAnalysis,
 };
