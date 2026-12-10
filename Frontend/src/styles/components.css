@@ -7,7 +7,7 @@
   border-radius: 11px;
   background: var(--accent);
   box-shadow: 0 4px 12px rgba(var(--accent-rgb), 0.14);
-  color: var(--text);
+  color: var(--text-on-accent);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0;
@@ -68,6 +68,20 @@
   margin: 0 auto 22px;
 }
 
+.workspace-back-button {
+  width: auto;
+  min-height: 36px;
+  padding: 0 10px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.topbar.workspace-topbar {
+  width: 100%;
+  margin-bottom: 14px;
+}
+
 .brand-lockup {
   display: flex;
   flex: 0 0 auto;
@@ -90,7 +104,7 @@
 .brand-lockup img {
   padding: 4px;
   border-radius: 9px;
-  background-color: var(--text);
+  background-color: var(--accent);
 }
 
 .page-heading h1 {
@@ -197,7 +211,7 @@
   padding: 0 15px;
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--text);
+  color: var(--text-on-accent);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -206,7 +220,7 @@
 .primary-button:hover:not(:disabled) {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
-  color: var(--color-text-primary);
+  color: var(--text-on-accent);
   box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.14);
 }
 
@@ -221,7 +235,7 @@
   padding: 0 12px;
   border-color: var(--accent);
   background: var(--accent);
-  color: var(--text);
+  color: var(--text-on-accent);
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -230,7 +244,7 @@
 .primary-small:hover:not(:disabled) {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
-  color: var(--color-text-primary);
+  color: var(--text-on-accent);
 }
 
 .secondary-button,
@@ -619,7 +633,7 @@
   gap: 14px;
   margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--divider);
 }
 
 .gmail-settings-actions button {
@@ -673,7 +687,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 12px 18px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--divider);
   color: var(--color-text-muted);
   font-size: 13px;
 }
@@ -726,6 +740,13 @@
     width: 100%;
     gap: 16px;
     margin-bottom: 20px;
+  }
+
+  .topbar.workspace-topbar {
+    align-items: center;
+    flex-direction: row;
+    gap: 16px;
+    margin-bottom: 16px;
   }
 
   .top-actions {

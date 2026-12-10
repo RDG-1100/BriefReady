@@ -78,7 +78,7 @@ const features = [
 function Brand() {
   return (
     <a className="landing-brand" href="#top" aria-label="BriefReady home">
-      <img src="/brand/briefready-icon-color.svg" alt="" />
+      <img src="/brand/briefready-inverse.svg" alt="" />
       <span>BriefReady</span>
     </a>
   );

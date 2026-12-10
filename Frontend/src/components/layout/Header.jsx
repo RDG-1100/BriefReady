@@ -10,13 +10,26 @@ export default function Header({
   onSettingsClick,
   settingsView = false,
   clerkEnabled = false,
+  workspaceBackButton = false,
+  onBackToOverview,
 }) {
   return (
-    <header className="topbar">
-      <div className="brand-lockup">
-        <img src="/brand/briefready-icon-color.svg" alt="" />
-        <span>BriefReady</span>
-      </div>
+    <header className={`topbar${workspaceBackButton ? " workspace-topbar" : ""}`}>
+      {workspaceBackButton ? (
+        <button
+          className="nav-link-button workspace-back-button"
+          type="button"
+          aria-label="Back to Overview"
+          onClick={onBackToOverview}
+        >
+          ← Back
+        </button>
+      ) : (
+        <div className="brand-lockup">
+          <img src="/brand/briefready-inverse.svg" alt="" />
+          <span>BriefReady</span>
+        </div>
+      )}
       <div className={`top-actions${settingsView ? " settings-actions" : ""}`}>
         {!settingsView && (
           <>

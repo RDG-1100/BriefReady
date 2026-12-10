@@ -14,7 +14,6 @@ export default function AnalysisPendingPage({
   isLoading,
   projectsError,
   selectedProjectId,
-  onBack,
 }) {
   const { getToken } = useAuth();
   const [activeFilter, setActiveFilter] = useState(PROJECT_STATUSES.ANALYSIS_PENDING);
@@ -140,12 +139,8 @@ export default function AnalysisPendingPage({
   }, [getToken, projects]);
 
   return (
-    <main className="project-page">
-      <button className="nav-link-button project-back-link" type="button" onClick={onBack}>
-        ← Overview
-      </button>
-
-      <header className="project-page-heading">
+    <main className="project-page workspace-page">
+      <header className="project-page-heading workspace-page-heading">
         <div>
           <h1>Analysis Pending</h1>
           <p>Client emails awaiting analysis by BriefReady AI.</p>

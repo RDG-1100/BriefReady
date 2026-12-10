@@ -12,12 +12,12 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         publishableKey={publishableKey}
         appearance={{
           variables: {
-            colorPrimary: "#D7263D",
-            colorBackground: "#0C2133",
-            colorText: "#F4F6F8",
-            colorTextSecondary: "#F08A98",
-            colorInputBackground: "#162A3C",
-            colorInputText: "#F4F6F8",
+            colorPrimary: "#FF5F1F",
+            colorBackground: "#18181B",
+            colorText: "#F5F5F5",
+            colorTextSecondary: "#A1A1AA",
+            colorInputBackground: "#1C1C20",
+            colorInputText: "#F5F5F5",
             borderRadius: "8px",
             fontFamily: "Inter, sans-serif",
           },

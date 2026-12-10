@@ -46,6 +46,9 @@ export default function Dashboard({ clerkEnabled = false }) {
   const [page, setPage] = useState(1);
   const [settingsView, setSettingsView] = useState(false);
   const route = resolveRoute(pathname);
+  const workspaceView =
+    !settingsView &&
+    (route.type === "analysis-pending" || route.type === "brief");
 
   const pageSize = 6;
   const hour = new Date().getHours();
@@ -119,11 +122,13 @@ export default function Dashboard({ clerkEnabled = false }) {
   };
 
   return (
-    <MainLayout>
+    <MainLayout workspace={workspaceView}>
       <Header
         search={search}
         clerkEnabled={clerkEnabled}
         settingsView={settingsView || route.type !== "overview"}
+        workspaceBackButton={workspaceView}
+        onBackToOverview={() => navigate("/")}
         onSettingsClick={() => setSettingsView(true)}
         onImportClick={() => setShowImport(true)}
         onSearchChange={(value) => {
@@ -153,13 +158,16 @@ export default function Dashboard({ clerkEnabled = false }) {
           isLoading={isLoading}
           projectsError={projectsError}
           selectedProjectId={route.projectId}
-          onBack={() => navigate("/")}
         />
       ) : route.type === "brief" ? (
         <ProjectBriefPage
-          project={projects.find((project) => project.id === route.projectId)}
+          projects={projects}
+          projectsLoading={isLoading}
+          projectsError={projectsError}
           projectId={route.projectId}
-          onBack={() => navigate("/")}
+          onSelectProject={(projectId) =>
+            navigate(`/projects/${encodeURIComponent(projectId)}/brief`)
+          }
         />
       ) : (
         <>

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 
 const COLORS = [
-  "rgba(240, 138, 152, 0.38)",
-  "rgba(215, 38, 61, 0.3)",
-  "rgba(244, 246, 248, 0.24)",
+  "rgba(255, 95, 31, 0.24)",
+  "rgba(255, 95, 31, 0.2)",
+  "rgba(245, 245, 245, 0.16)",
 ];
 
 export default function ParticleBackground() {
@@ -36,8 +36,8 @@ export default function ParticleBackground() {
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
       const targetCount = coarsePointer
-        ? 40
-        : Math.min(100, Math.max(60, Math.round((width * height) / 14000)));
+        ? 58
+        : Math.min(145, Math.max(87, Math.round((width * height) / 9655)));
       if (particles.length === targetCount && previousWidth && previousHeight) {
         particles = particles.map((particle) => ({
           ...particle,
@@ -96,7 +96,7 @@ export default function ParticleBackground() {
           context.beginPath();
           context.moveTo(particle.x, particle.y);
           context.lineTo(other.x, other.y);
-          context.strokeStyle = `rgba(240, 138, 152, ${opacity})`;
+          context.strokeStyle = `rgba(255, 95, 31, ${opacity})`;
           context.lineWidth = 0.7;
           context.stroke();
           connections += 1;
@@ -119,8 +119,8 @@ export default function ParticleBackground() {
           pointer.y,
           150,
         );
-        glow.addColorStop(0, "rgba(215, 38, 61, 0.04)");
-        glow.addColorStop(1, "rgba(215, 38, 61, 0)");
+        glow.addColorStop(0, "rgba(255, 95, 31, 0.18)");
+        glow.addColorStop(1, "rgba(255, 95, 31, 0)");
         context.fillStyle = glow;
         context.fillRect(pointer.x - 150, pointer.y - 150, 300, 300);
       }
