@@ -1,6 +1,11 @@
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { apiRequest } from "./apiClient";
 
+const statusByBackend = {
+  ANALYSIS_PENDING: PROJECT_STATUSES.ANALYSIS_PENDING,
+  ANALYSED: PROJECT_STATUSES.ANALYSED,
+};
+
 export function formatProjectDate(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -31,22 +36,26 @@ const getProjects = async (getToken) => {
     page += 1;
   } while (records.length < total);
 
-  return records.map((project) => ({
-    id: project.id,
-    name: project.title,
-    client: project.clientName ?? null,
-    clientEmail: project.clientEmail ?? null,
-    subject: project.originalSubject ?? null,
-    createdAt: project.createdAt ?? null,
-    updatedAt: project.updatedAt ?? null,
-    importedDate: formatProjectDate(project.createdAt),
-    updatedDate: formatProjectDate(project.updatedAt),
-    backendStatus: project.status,
-    status:
-      project.status === "BRIEFED"
-        ? PROJECT_STATUSES.ANALYSED
-        : PROJECT_STATUSES.ANALYSIS_PENDING,
-  }));
+  return records.map((project) => {
+    const status = statusByBackend[project.status];
+    if (!status) {
+      throw new Error("The projects API returned an unsupported project status.");
+    }
+
+    return {
+      id: project.id,
+      name: project.title,
+      client: project.clientName ?? null,
+      clientEmail: project.clientEmail ?? null,
+      subject: project.originalSubject ?? null,
+      createdAt: project.createdAt ?? null,
+      updatedAt: project.updatedAt ?? null,
+      importedDate: formatProjectDate(project.createdAt),
+      updatedDate: formatProjectDate(project.updatedAt),
+      backendStatus: project.status,
+      status,
+    };
+  });
 };
 
 const createProject = (getToken, project) =>
@@ -113,6 +122,12 @@ const runProjectAnalysis = (getToken, projectId, sourceIds) =>
     body: JSON.stringify(sourceIds ? { sourceIds } : {}),
   });
 
+const generateBrief = (getToken, analysisId) =>
+  apiRequest(getToken, `/analyses/${encodeURIComponent(analysisId)}/brief`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+
 const getAnalysisById = (getToken, analysisId) =>
   apiRequest(getToken, `/analyses/${encodeURIComponent(analysisId)}`);
 
@@ -135,6 +150,7 @@ export const projectService = {
   getBriefByProject,
   getProjectSources,
   runProjectAnalysis,
+  generateBrief,
   getAnalysisById,
   getLatestProjectAnalysis,
 };

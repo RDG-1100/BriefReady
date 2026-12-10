@@ -1,11 +1,64 @@
 import { prisma } from "../config/db.js";
 
 export const analysisRepository = {
-  async create(data) {
-    return prisma.analysis.create({
-      data: {
-        projectId: data.projectId,
-      },
+  async createForPendingProject(projectId) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${projectId}))`;
+
+      const project = await tx.project.findUnique({
+        where: { id: projectId },
+        select: { status: true },
+      });
+      if (!project) return { kind: "not_found" };
+      if (project.status !== "ANALYSIS_PENDING") return { kind: "not_pending" };
+
+      const activeAnalysis = await tx.analysis.findFirst({
+        where: { projectId, status: "PENDING" },
+      });
+      if (activeAnalysis) return { kind: "in_progress", analysis: activeAnalysis };
+
+      const latestAnalysis = await tx.analysis.findFirst({
+        where: { projectId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      });
+      if (latestAnalysis?.status === "DONE") {
+        const brief = await tx.brief.findUnique({ where: { projectId } });
+        if (!brief) return { kind: "completed", analysis: latestAnalysis };
+      }
+
+      const analysis = await tx.analysis.create({ data: { projectId } });
+      return { kind: "created", analysis };
+    });
+  },
+  async retryIfFailed(id, projectId) {
+    return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${projectId}))`;
+
+      const project = await tx.project.findUnique({
+        where: { id: projectId },
+        select: { status: true },
+      });
+      if (!project) return { kind: "not_found" };
+      if (project.status !== "ANALYSIS_PENDING") return { kind: "not_pending" };
+
+      const analysis = await tx.analysis.findUnique({ where: { id } });
+      if (!analysis || analysis.projectId !== projectId) {
+        return { kind: "not_found" };
+      }
+      if (analysis.status !== "FAILED") return { kind: "not_failed", analysis };
+
+      const activeAnalysis = await tx.analysis.findFirst({
+        where: { projectId, status: "PENDING" },
+      });
+      if (activeAnalysis) return { kind: "in_progress", analysis: activeAnalysis };
+
+      return {
+        kind: "retried",
+        analysis: await tx.analysis.update({
+          where: { id },
+          data: { status: "PENDING", error: null },
+        }),
+      };
     });
   },
   async findById(id) {

@@ -158,6 +158,10 @@ export default function Dashboard({ clerkEnabled = false }) {
           isLoading={isLoading}
           projectsError={projectsError}
           selectedProjectId={route.projectId}
+          onAnalysisCompleted={refetch}
+          onOpenBrief={(projectId) =>
+            navigate(`/projects/${encodeURIComponent(projectId)}/brief`)
+          }
         />
       ) : route.type === "brief" ? (
         <ProjectBriefPage

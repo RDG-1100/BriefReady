@@ -56,14 +56,13 @@ async function executeAnalysis(analysisId, sources) {
         position: question.position,
       });
     }
-    const analysis = await analysisRepository.update(analysisId, {
+    await analysisRepository.update(analysisId, {
       status: "DONE",
       summary: result.summary,
       model: result.model,
       rawOutput: result,
       error: null,
     });
-    await projectsRepository.update(analysis.projectId, { status: "ANALYSED" });
   } catch (error) {
     await analysisRepository.deleteChildrenByAnalysisId(analysisId);
     await analysisRepository.update(analysisId, {
@@ -91,9 +90,28 @@ export const analysisService = {
       throw new ApiError(404, "One or more sources not found");
     }
     if (!sources.length) throw new ApiError(400, "Add at least one source first");
-    const analysis = await analysisRepository.create({ projectId });
-    scheduleAnalysis(analysis.id, sources);
-    return { analysisId: analysis.id, status: analysis.status };
+    const creation = await analysisRepository.createForPendingProject(projectId);
+    if (creation.kind === "not_found") {
+      throw new ApiError(404, "Project not found");
+    }
+    if (creation.kind === "not_pending") {
+      throw new ApiError(409, "Only analysis-pending projects can be analysed");
+    }
+    if (creation.kind === "in_progress") {
+      throw new ApiError(409, "Analysis is already in progress for this project");
+    }
+    if (creation.kind === "completed") {
+      return {
+        analysisId: creation.analysis.id,
+        status: creation.analysis.status,
+      };
+    }
+
+    scheduleAnalysis(creation.analysis.id, sources);
+    return {
+      analysisId: creation.analysis.id,
+      status: creation.analysis.status,
+    };
   },
   async listByProject(projectId, userId, { page, limit }) {
     const project = await projectsRepository.findById(projectId);
@@ -145,15 +163,20 @@ export const analysisService = {
   },
   async retry(id, userId) {
     const { analysis } = await getOwnedAnalysis(id, userId);
-    if (analysis.status !== "FAILED") {
+    const sources = await sourcesRepository.listByProjectId(analysis.projectId);
+    if (!sources.length) throw new ApiError(400, "Add at least one source first");
+    const retry = await analysisRepository.retryIfFailed(id, analysis.projectId);
+    if (retry.kind === "not_found") throw new ApiError(404, "Analysis not found");
+    if (retry.kind === "not_pending") {
+      throw new ApiError(409, "Only analysis-pending projects can be analysed");
+    }
+    if (retry.kind === "in_progress") {
+      throw new ApiError(409, "Analysis is already in progress for this project");
+    }
+    if (retry.kind === "not_failed") {
       throw new ApiError(409, "Only failed analyses can be retried");
     }
-    const sources = await sourcesRepository.listByProjectId(analysis.projectId);
-    await analysisRepository.update(id, {
-      status: "PENDING",
-      error: null,
-    });
-    scheduleAnalysis(id, sources);
-    return { analysisId: id, status: "PENDING" };
+    scheduleAnalysis(retry.analysis.id, sources);
+    return { analysisId: retry.analysis.id, status: retry.analysis.status };
   },
 };

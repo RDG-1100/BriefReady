@@ -21,6 +21,13 @@ function hasBriefContent(value) {
     : typeof value === "string" && value.trim().length > 0;
 }
 
+function getPrefersReducedMotion() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
+  );
+}
+
 function BriefContent({ value }) {
   if (Array.isArray(value)) {
     return (
@@ -43,6 +50,9 @@ export default function ProjectBriefPage({
   const [brief, setBrief] = useState(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    getPrefersReducedMotion,
+  );
 
   const analysedProjects = useMemo(
     () => projects.filter((project) => project.status === PROJECT_STATUSES.ANALYSED),
@@ -55,6 +65,20 @@ export default function ProjectBriefPage({
   const checklist = Array.isArray(brief?.checklist) ? brief.checklist : [];
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (!mediaQuery) return undefined;
+
+    const handleChange = () => setPrefersReducedMotion(mediaQuery.matches);
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    }
+
+    mediaQuery.addListener(handleChange);
+    return () => mediaQuery.removeListener(handleChange);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     setIsLoading(true);
     setBrief(null);
@@ -63,7 +87,11 @@ export default function ProjectBriefPage({
     projectService
       .getBriefByProject(getToken, projectId)
       .then((result) => {
-        if (active) setBrief(result);
+        if (!active) return;
+        if (result?.projectId !== projectId) {
+          throw new Error("The saved brief does not match the selected project.");
+        }
+        setBrief(result);
       })
       .catch((requestError) => {
         if (!active) return;
@@ -132,39 +160,48 @@ export default function ProjectBriefPage({
         </section>
 
         <div className="analysis-detail-column">
-          <section className="project-detail-card brief-saved-card" aria-labelledby="saved-brief-heading">
-            <div className="project-panel-heading">
-              <h2 id="saved-brief-heading">Saved Brief</h2>
-            </div>
-            <div className="saved-brief-content" aria-busy={isLoading}>
-              {isLoading ? (
-                <p className="brief-status" role="status">Loading saved brief...</p>
-              ) : error ? (
-                <p className="project-page-error" role="alert">{error}</p>
-              ) : !brief ? (
-                <p className="brief-status">No saved brief is available for this project.</p>
-              ) : populatedSections.length === 0 && checklist.length === 0 ? (
-                <p className="brief-status">No saved brief content is available.</p>
-              ) : (
-                <div className="saved-brief-sections">
-                  {populatedSections.map(([key, title]) => (
-                    <section className="brief-section" key={key}>
-                      <h3>{title}</h3>
-                      <BriefContent value={brief.content[key]} />
-                    </section>
-                  ))}
-                  {checklist.length > 0 && (
-                    <section className="brief-section brief-section-checklist">
-                      <h3>Checklist</h3>
-                      <ul>
-                        {checklist.map((item) => <li key={item.id}>{item.text}</li>)}
-                      </ul>
-                    </section>
-                  )}
-                </div>
-              )}
-            </div>
-          </section>
+          <div className="brief-overview-wrapper">
+            {!prefersReducedMotion && (
+              <img
+                className="brief-animation"
+                src="/animations/matte.webp"
+                alt="Character working on a laptop"
+              />
+            )}
+            <section className="project-detail-card brief-saved-card" aria-labelledby="saved-brief-heading">
+              <div className="project-panel-heading">
+                <h2 id="saved-brief-heading">Saved Brief</h2>
+              </div>
+              <div className="saved-brief-content" aria-busy={isLoading}>
+                {isLoading ? (
+                  <p className="brief-status" role="status">Loading saved brief...</p>
+                ) : error ? (
+                  <p className="project-page-error" role="alert">{error}</p>
+                ) : !brief ? (
+                  <p className="brief-status">No saved brief is available for this project.</p>
+                ) : populatedSections.length === 0 && checklist.length === 0 ? (
+                  <p className="brief-status">No saved brief content is available.</p>
+                ) : (
+                  <div className="saved-brief-sections">
+                    {populatedSections.map(([key, title]) => (
+                      <section className="brief-section" key={key}>
+                        <h3>{title}</h3>
+                        <BriefContent value={brief.content[key]} />
+                      </section>
+                    ))}
+                    {checklist.length > 0 && (
+                      <section className="brief-section brief-section-checklist">
+                        <h3>Checklist</h3>
+                        <ul>
+                          {checklist.map((item) => <li key={item.id}>{item.text}</li>)}
+                        </ul>
+                      </section>
+                    )}
+                  </div>
+                )}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </main>

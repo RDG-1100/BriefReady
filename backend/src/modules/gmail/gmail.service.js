@@ -173,7 +173,7 @@ export async function importMessages(
             userId,
             title: extracted.subject || "Untitled Gmail Request",
             clientName: null,
-            status: "DRAFT",
+            status: "ANALYSIS_PENDING",
           },
         });
 

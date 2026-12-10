@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
+import WorkingCharacter from "../components/WorkingCharacter";
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { formatProjectDate, projectService } from "../services/projectService";
 
@@ -9,11 +10,18 @@ const FILTERS = [
   { label: "Analysed Projects", value: PROJECT_STATUSES.ANALYSED },
 ];
 
+function cancelAnalysisRequest(run) {
+  run.cancelled = true;
+  if (run.timeout) clearTimeout(run.timeout);
+}
+
 export default function AnalysisPendingPage({
   projects,
   isLoading,
   projectsError,
   selectedProjectId,
+  onAnalysisCompleted,
+  onOpenBrief,
 }) {
   const { getToken } = useAuth();
   const [activeFilter, setActiveFilter] = useState(PROJECT_STATUSES.ANALYSIS_PENDING);
@@ -24,10 +32,11 @@ export default function AnalysisPendingPage({
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailError, setEmailError] = useState("");
 
-  // AI Analysis States (Component ke andar)
   const [aiAnalysis, setAiAnalysis] = useState(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiError, setAiError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const analysisRequestRef = useRef(null);
 
   const counts = useMemo(
     () => ({
@@ -58,74 +67,157 @@ export default function AnalysisPendingPage({
     }
   }, [selectedProject, visibleProjects]);
 
-  // Email change hone par purana AI output reset karein aur existing analysis check karein
   useEffect(() => {
+    if (analysisRequestRef.current) {
+      cancelAnalysisRequest(analysisRequestRef.current);
+      analysisRequestRef.current = null;
+    }
     setAiAnalysis(null);
     setAiError("");
+    setSuccessMessage("");
     setIsAnalyzing(false);
 
     if (!selectedProject?.id) return;
 
     let active = true;
     projectService
-      .getLatestProjectAnalysis?.(getToken, selectedProject.id)
+      .getLatestProjectAnalysis(getToken, selectedProject.id)
       .then((data) => {
-        if (active && data && data.status === "DONE") {
+        if (!active || !data) return;
+        if (data.status === "DONE") {
           setAiAnalysis(data);
+        } else if (data.status === "FAILED") {
+          setAiError(data.error || "The previous analysis failed.");
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (active) {
+          setAiError(error.message || "Unable to load the previous analysis.");
+        }
+      });
 
     return () => {
       active = false;
+      const currentRun = analysisRequestRef.current;
+      if (currentRun?.projectId === selectedProject.id) {
+        cancelAnalysisRequest(currentRun);
+        analysisRequestRef.current = null;
+      }
     };
   }, [getToken, selectedProject?.id]);
 
-  // Run AI Analysis + Poll until status === "DONE"
   const handleAnalyzeClick = async () => {
-    if (!selectedProject?.id) return;
+    if (!selectedProject?.id || analysisRequestRef.current) return;
+    if (selectedProject.status === PROJECT_STATUSES.ANALYSED) {
+      onOpenBrief?.(selectedProject.id);
+      return;
+    }
+
+    const projectId = selectedProject.id;
+    const run = { projectId, timeout: null, cancelled: false };
+    analysisRequestRef.current = run;
+    const isCurrentRun = () =>
+      analysisRequestRef.current === run && !run.cancelled;
+    const finishRun = () => {
+      if (run.timeout) clearTimeout(run.timeout);
+      if (analysisRequestRef.current === run) {
+        analysisRequestRef.current = null;
+        setIsAnalyzing(false);
+      }
+    };
+
     setIsAnalyzing(true);
     setAiError("");
+    setSuccessMessage("");
+
+    const saveBrief = async (analysis) => {
+      if (!analysis?.id) throw new Error("The completed analysis has no ID.");
+      setAiAnalysis(analysis);
+
+      let brief;
+      try {
+        brief = await projectService.generateBrief(getToken, analysis.id);
+      } catch (error) {
+        throw new Error(
+          `Analysis completed, but the brief could not be saved: ${error.message}`,
+        );
+      }
+
+      if (!isCurrentRun()) return;
+      if (
+        !brief?.id ||
+        brief.projectId !== projectId ||
+        brief.projectStatus !== "ANALYSED"
+      ) {
+        throw new Error("The saved brief response did not match this project.");
+      }
+
+      setSuccessMessage("Brief saved successfully. It is ready to view.");
+      setActiveFilter("all");
+      setSelectedId(projectId);
+      await onAnalysisCompleted?.();
+      if (isCurrentRun()) {
+        setActiveFilter(PROJECT_STATUSES.ANALYSED);
+        finishRun();
+      }
+    };
+
+    const pollAnalysis = (analysisId, attempts = 0) => {
+      if (!isCurrentRun()) return;
+      run.timeout = setTimeout(async () => {
+        run.timeout = null;
+        try {
+          const result = await projectService.getAnalysisById(getToken, analysisId);
+          if (!isCurrentRun()) return;
+
+          if (result.status === "DONE") {
+            await saveBrief(result);
+          } else if (result.status === "FAILED") {
+            throw new Error(result.error || "AI analysis failed.");
+          } else if (attempts + 1 < 20) {
+            pollAnalysis(analysisId, attempts + 1);
+          } else {
+            throw new Error("Analysis timed out. Please try again.");
+          }
+        } catch (error) {
+          if (isCurrentRun()) {
+            setAiError(error.message || "Unable to complete the analysis.");
+            finishRun();
+          }
+        }
+      }, 1500);
+    };
 
     try {
-      const created = await projectService.runProjectAnalysis(
-        getToken,
-        selectedProject.id,
-        selectedEmail?.id ? [selectedEmail.id] : undefined,
-      );
+      const latest = aiAnalysis?.status === "DONE"
+        ? aiAnalysis
+        : await projectService.getLatestProjectAnalysis(getToken, projectId);
+      if (!isCurrentRun()) return;
 
-      const analysisId = created.analysisId || created.id;
-      if (!analysisId) {
-        setAiAnalysis(created);
-        setIsAnalyzing(false);
+      if (latest?.status === "DONE") {
+        await saveBrief(latest);
         return;
       }
 
-      // Background job complete hone tak poll karein
-      let attempts = 0;
-      const maxAttempts = 20;
-      const poll = async () => {
-        attempts += 1;
-        const result = await projectService.getAnalysisById(getToken, analysisId);
+      if (latest?.status === "PENDING" && latest.id) {
+        pollAnalysis(latest.id);
+        return;
+      }
 
-        if (result.status === "DONE") {
-          setAiAnalysis(result);
-          setIsAnalyzing(false);
-        } else if (result.status === "FAILED") {
-          setAiError(result.error || "Gemini analysis failed.");
-          setIsAnalyzing(false);
-        } else if (attempts < maxAttempts) {
-          setTimeout(poll, 1500);
-        } else {
-          setAiError("Analysis timed out. Please try again.");
-          setIsAnalyzing(false);
-        }
-      };
-
-      setTimeout(poll, 1500);
-    } catch (err) {
-      setAiError(err?.message || "Failed to start AI analysis.");
-      setIsAnalyzing(false);
+      const created = await projectService.runProjectAnalysis(
+        getToken,
+        projectId,
+        selectedEmail?.id ? [selectedEmail.id] : undefined,
+      );
+      if (!isCurrentRun()) return;
+      const analysisId = created.analysisId || created.id;
+      if (!analysisId) throw new Error("The analysis API returned no analysis ID.");
+      pollAnalysis(analysisId);
+    } catch (error) {
+      if (isCurrentRun()) {
+        setAiError(error?.message || "Failed to start AI analysis.");
+        finishRun();
+      }
     }
   };
 
@@ -172,9 +264,7 @@ export default function AnalysisPendingPage({
   useEffect(() => {
     let active = true;
     const projectsWithAnalysis = projects.filter(
-      (project) =>
-        project.status === PROJECT_STATUSES.ANALYSIS_PENDING &&
-        project.backendStatus === "ANALYSED",
+      (project) => project.status === PROJECT_STATUSES.ANALYSIS_PENDING,
     );
 
     if (projectsWithAnalysis.length === 0) {
@@ -244,6 +334,11 @@ export default function AnalysisPendingPage({
 
       {countError && <p className="project-page-error" role="alert">{countError}</p>}
       {projectsError && <p className="project-page-error" role="alert">{projectsError}</p>}
+      {successMessage && (
+        <p className="project-page-success" role="status" aria-live="polite">
+          {successMessage}
+        </p>
+      )}
 
       <div className="analysis-master-detail">
         <section className="client-email-list" aria-labelledby="client-emails-heading">
@@ -295,35 +390,38 @@ export default function AnalysisPendingPage({
               : "Selected email details"
           }
         >
-          <section
-            className="project-detail-card email-preview-card"
-            aria-labelledby="email-preview-heading"
-            aria-busy={emailLoading}
-          >
-            <div className="project-panel-heading">
-              <h2 id="email-preview-heading">Email Preview</h2>
-            </div>
-            <div className="email-preview-content">
-              <dl className="email-preview-metadata">
-                <div>
-                  <dt>Subject</dt>
-                  <dd>{selectedEmail?.subject || selectedProject?.subject || "—"}</dd>
-                </div>
-                <div>
-                  <dt>Sender</dt>
-                  <dd>{selectedEmail?.sender || selectedProject?.clientEmail || "—"}</dd>
-                </div>
-                <div>
-                  <dt>Timestamp</dt>
-                  <dd>{formatEmailTimestamp(selectedEmail?.receivedAt)}</dd>
-                </div>
-              </dl>
-              {emailError && <p className="email-preview-error" role="alert">{emailError}</p>}
-              <div className="email-preview-body" aria-label="Selected email body">
-                {selectedEmail?.body || ""}
+          <div className="email-overview-wrapper">
+            <WorkingCharacter />
+            <section
+              className="project-detail-card email-preview-card"
+              aria-labelledby="email-preview-heading"
+              aria-busy={emailLoading}
+            >
+              <div className="project-panel-heading">
+                <h2 id="email-preview-heading">Email Preview</h2>
               </div>
-            </div>
-          </section>
+              <div className="email-preview-content">
+                <dl className="email-preview-metadata">
+                  <div>
+                    <dt>Subject</dt>
+                    <dd>{selectedEmail?.subject || selectedProject?.subject || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Sender</dt>
+                    <dd>{selectedEmail?.sender || selectedProject?.clientEmail || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Timestamp</dt>
+                    <dd>{formatEmailTimestamp(selectedEmail?.receivedAt)}</dd>
+                  </div>
+                </dl>
+                {emailError && <p className="email-preview-error" role="alert">{emailError}</p>}
+                <div className="email-preview-body" aria-label="Selected email body">
+                  {selectedEmail?.body || ""}
+                </div>
+              </div>
+            </section>
+          </div>
 
           <section className="project-detail-card" aria-labelledby="ai-analysis-heading">
             <div
@@ -333,8 +431,18 @@ export default function AnalysisPendingPage({
               <h2 id="ai-analysis-heading">BriefReady AI Analysis</h2>
               <button
                 type="button"
-                onClick={handleAnalyzeClick}
-                disabled={isAnalyzing || !selectedProject || !selectedEmail}
+                onClick={() =>
+                  selectedProject?.status === PROJECT_STATUSES.ANALYSED
+                    ? onOpenBrief?.(selectedProject.id)
+                    : handleAnalyzeClick()
+                }
+                disabled={
+                  isAnalyzing ||
+                  !selectedProject ||
+                  (selectedProject.status !== PROJECT_STATUSES.ANALYSED &&
+                    !aiAnalysis &&
+                    !selectedEmail)
+                }
                 style={{
                   padding: "6px 14px",
                   borderRadius: "6px",
@@ -342,7 +450,13 @@ export default function AnalysisPendingPage({
                   fontWeight: 600,
                 }}
               >
-                {isAnalyzing ? "Analyzing..." : aiAnalysis ? "Re-analyze" : "Run AI Analysis"}
+                {isAnalyzing
+                  ? "Working..."
+                  : selectedProject?.status === PROJECT_STATUSES.ANALYSED
+                    ? "View Brief"
+                    : aiAnalysis
+                      ? "Generate Brief"
+                      : "Analyse"}
               </button>
             </div>
 

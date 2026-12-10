@@ -36,11 +36,6 @@ export const briefsService = {
     }
     const project = await projectsRepository.findById(analysis.projectId);
     assertOwner(project, userId);
-    const existing = await briefsRepository.findByProjectId(project.id);
-    if (existing && !regenerate) {
-      throw new ApiError(409, "A brief already exists for this project");
-    }
-    if (existing) await briefsRepository.deleteById(existing.id);
 
     const requirements = await analysisRepository.listRequirements(analysisId);
     const questions = await analysisRepository.listQuestions(analysisId);
@@ -60,39 +55,37 @@ export const briefsService = {
       assumptions: ["The provided project sources are accurate and current."],
       openQuestions: questions.map((item) => item.text),
     });
-    const brief = await briefsRepository.create({
-      projectId: project.id,
-      analysisId,
-      title: `${project.title} brief`,
-      content,
-    });
-    if (!brief) {
-      throw new ApiError(409, "A brief already exists for this project");
-    }
     const checklistText = requirements
       .filter((item) => item.type === "CONFIRMED")
       .map((item) => item.text);
-    for (const [position, text] of checklistText.entries()) {
-      await briefsRepository.createChecklistItem({
-        briefId: brief.id,
-        text,
-        done: false,
-        position,
-      });
+    const saved = await briefsRepository.createWithChecklistAndSetProjectAnalysed(
+      {
+        projectId: project.id,
+        analysisId,
+        title: `${project.title} brief`,
+        content,
+      },
+      checklistText,
+      regenerate,
+    );
+    if (!saved || saved.conflict) {
+      throw new ApiError(409, "A brief already exists for this project");
     }
-    await projectsRepository.update(project.id, { status: "BRIEFED" });
     return {
-      ...brief,
-      checklist: await briefsRepository.listChecklistItems(brief.id),
+      ...saved.brief,
+      checklist: saved.checklist,
+      projectStatus: "ANALYSED",
     };
   },
   async getByProject(projectId, userId) {
-    assertOwner(await projectsRepository.findById(projectId), userId);
+    const project = await projectsRepository.findById(projectId);
+    assertOwner(project, userId);
     const brief = await briefsRepository.findByProjectId(projectId);
     if (!brief) throw new ApiError(404, "Brief not found");
     return {
       ...brief,
       checklist: await briefsRepository.listChecklistItems(brief.id),
+      projectStatus: project.status,
     };
   },
   async get(id, userId) {

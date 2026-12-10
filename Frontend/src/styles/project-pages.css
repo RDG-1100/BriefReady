@@ -246,6 +246,27 @@
   min-height: 260px;
 }
 
+.email-overview-wrapper {
+  position: relative;
+}
+
+.working-character {
+  position: absolute;
+  top: -160px;
+  right: 20px;
+  z-index: 2;
+  width: 220px;
+  height: 220px;
+  pointer-events: none;
+}
+
+.working-character img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .email-preview-card {
   display: flex;
   height: 360px;
@@ -353,8 +374,35 @@
   font-size: 14px;
 }
 
+.project-page-success {
+  margin: 0 0 16px;
+  padding: 11px 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: var(--radius-control);
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+
 .brief-saved-card {
   min-height: 360px;
+}
+
+.brief-overview-wrapper {
+  position: relative;
+  min-width: 0;
+}
+
+.brief-animation {
+  position: absolute;
+  top: -165px;
+  right: 20px;
+  z-index: 2;
+  display: block;
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .saved-brief-content {
@@ -434,6 +482,7 @@
   .email-preview-card {
     height: 360px;
   }
+
 }
 
 @media (max-width: 680px) {
@@ -470,4 +519,5 @@
     padding: 0 9px;
     font-size: 12px;
   }
+
 }
