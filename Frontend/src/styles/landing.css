@@ -123,6 +123,34 @@
   cursor: pointer;
 }
 
+.landing-demo-link {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: rgba(var(--surface-rgb), 0.62);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.landing-demo-link:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+
 .landing-cta-button {
   display: inline-flex;
   min-height: 44px;
@@ -159,6 +187,119 @@
   min-height: 38px;
   padding: 0 16px;
   font-size: 13px;
+}
+
+.demo-modal-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.demo-modal-card {
+  width: min(100%, 420px);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: demo-modal-appear 180ms ease-out both;
+}
+
+.demo-modal-back {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 20px;
+  line-height: 1;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.demo-modal-back:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
+}
+
+.demo-modal-card h2 {
+  margin: 0 0 8px;
+  font-size: clamp(22px, 5vw, 26px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.demo-intro {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.demo-credentials {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+
+.demo-credential {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-ui);
+  background: rgba(var(--bg-rgb), 0.52);
+}
+
+.demo-credential dt {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo-credential dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+  user-select: all;
+}
+
+.demo-credential a {
+  color: var(--accent-light);
+  text-decoration: none;
+}
+
+.demo-credential a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes demo-modal-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .landing-hero {
@@ -1132,6 +1273,12 @@
     gap: 10px;
   }
 
+  .landing-demo-link {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
   .landing-signin {
     font-size: 13px;
   }
@@ -1374,6 +1521,7 @@
   .landing-nav-links a,
   .landing-footer nav a,
   .landing-signin,
+  .landing-demo-link,
   .hero-secondary-link {
     transition: none;
   }

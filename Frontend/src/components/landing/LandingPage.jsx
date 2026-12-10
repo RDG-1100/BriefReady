@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -229,6 +229,18 @@ function DashboardPreview() {
 
 export default function LandingPage() {
   const [showContactModal, setShowContactModal] = useState(false);
+  const [showDemoModal, setShowDemoModal] = useState(false);
+
+  useEffect(() => {
+    if (!showDemoModal) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setShowDemoModal(false);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showDemoModal]);
 
   const handleOpenContact = (e) => {
     e.preventDefault();
@@ -248,6 +260,15 @@ export default function LandingPage() {
               <a href="#contact" onClick={handleOpenContact}>Contact</a>
             </nav>
             <div className="landing-nav-actions">
+              <button
+                className="landing-demo-link"
+                type="button"
+                onClick={() => setShowDemoModal(true)}
+                aria-haspopup="dialog"
+                aria-expanded={showDemoModal}
+              >
+                Try Demo
+              </button>
               <SignInButton mode="modal">
                 <button className="landing-signin" type="button">Sign in</button>
               </SignInButton>
@@ -346,6 +367,49 @@ export default function LandingPage() {
           <span>© {new Date().getFullYear()} BriefReady</span>
         </footer>
       </div>
+
+      {showDemoModal && (
+        <div
+          className="demo-modal-overlay"
+          onClick={() => setShowDemoModal(false)}
+          role="presentation"
+        >
+          <section
+            className="demo-modal-card"
+            onClick={(event) => event.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="demo-modal-title"
+          >
+            <button
+              className="demo-modal-back"
+              type="button"
+              onClick={() => setShowDemoModal(false)}
+              aria-label="Back to landing page"
+            >
+              ←
+            </button>
+            <h2 id="demo-modal-title">Try BriefReady Demo</h2>
+            <p className="demo-intro">
+              For demo purposes, please use these credentials:
+            </p>
+            <dl className="demo-credentials">
+              <div className="demo-credential">
+                <dt>Email</dt>
+                <dd>
+                  <a href="mailto:uid-demouser1212006@gmail.com">
+                    demouser1212006@gmail.com
+                  </a>
+                </dd>
+              </div>
+              <div className="demo-credential">
+                <dt>Password</dt>
+                <dd>*Rounak2006#</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      )}
 
       {showContactModal && (
         <div
