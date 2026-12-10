@@ -8,6 +8,7 @@ import { briefsController } from "./briefs.controller.js";
 import {
   analysisParamsSchema,
   briefExportQuerySchema,
+  briefPasteSchema,
   briefParamsSchema,
   briefUpdateSchema,
   checklistCreateSchema,
@@ -18,6 +19,11 @@ import {
 const emptySchema = z.object({});
 const router = Router();
 router.use(requireUser);
+router.post("/briefs/paste", aiLimiter, validate({
+  params: emptySchema,
+  query: emptySchema,
+  body: briefPasteSchema,
+}), asyncHandler(briefsController.createFromPaste));
 router.post("/analyses/:id/brief", aiLimiter, validate({
   params: analysisParamsSchema,
   query: z.object({ regenerate: z.enum(["true", "false"]).optional() }),

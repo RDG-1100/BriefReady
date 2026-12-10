@@ -3,6 +3,11 @@ import { z } from "zod";
 export const briefParamsSchema = z.object({ id: z.string().min(1) });
 export const analysisParamsSchema = z.object({ id: z.string().min(1) });
 export const checklistParamsSchema = z.object({ id: z.string().min(1) });
+export const briefPasteSchema = z.object({
+  body: z.string().trim().min(20).max(20000),
+  subject: z.string().trim().max(200).optional(),
+  senderName: z.string().trim().max(100).optional(),
+});
 export const briefContentSchema = z.object({
   overview: z.string(),
   goals: z.array(z.string()),
