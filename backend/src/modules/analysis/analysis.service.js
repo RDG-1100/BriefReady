@@ -14,10 +14,23 @@ async function getOwnedAnalysis(id, userId) {
   return { analysis, project };
 }
 
-async function executeAnalysis(analysisId, sources) {
+function mockAnalyze() {
+  return {
+    summary: "Mock analysis completed.",
+    model: "mock",
+    requirements: [],
+    questions: [],
+  };
+}
+
+async function executeAnalysis(
+  analysisId,
+  sources,
+  analyze = (input) => aiService.analyze(input),
+) {
   try {
     await analysisRepository.deleteChildrenByAnalysisId(analysisId);
-    const result = analysisResultSchema.parse(await aiService.analyze(sources));
+    const result = analysisResultSchema.parse(await analyze(sources));
     const savedRequirements = [];
     for (const requirement of result.requirements) {
       const source = requirement.sourceId
@@ -79,6 +92,30 @@ function scheduleAnalysis(analysisId, sources) {
 }
 
 export const analysisService = {
+  async analyzeAndWait(projectId, userId) {
+    const project = await projectsRepository.findById(projectId);
+    assertOwner(project, userId);
+    const sources = await sourcesRepository.listByProjectId(projectId);
+    if (!sources.length) throw new ApiError(400, "Add at least one source first");
+
+    const creation = await analysisRepository.createForPendingProject(projectId);
+    if (creation.kind === "not_found") {
+      throw new ApiError(404, "Project not found");
+    }
+    if (creation.kind === "not_pending") {
+      throw new ApiError(409, "Only analysis-pending projects can be analysed");
+    }
+    if (creation.kind === "in_progress") {
+      throw new ApiError(409, "Analysis is already in progress for this project");
+    }
+
+    if (creation.kind === "created") {
+      const analyze = process.env.AI_MODE === "mock" ? mockAnalyze : undefined;
+      await executeAnalysis(creation.analysis.id, sources, analyze);
+    }
+
+    return analysisRepository.findById(creation.analysis.id);
+  },
   async create(projectId, userId, sourceIds) {
     const project = await projectsRepository.findById(projectId);
     assertOwner(project, userId);

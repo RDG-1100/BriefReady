@@ -1,6 +1,11 @@
 import { briefsService } from "./briefs.service.js";
 
 export const briefsController = {
+  async createFromPaste(req, res) {
+    res.status(201).json(
+      await briefsService.createBriefFromText(req.user.id, req.body),
+    );
+  },
   async generate(req, res) {
     res.status(201).json(
       await briefsService.generate(

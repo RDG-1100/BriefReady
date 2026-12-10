@@ -1,6 +1,8 @@
+import { prisma } from "../../config/db.js";
 import { briefsRepository } from "../../repositories/briefs.repo.js";
 import { analysisRepository } from "../../repositories/analysis.repo.js";
 import { projectsRepository } from "../../repositories/projects.repo.js";
+import { analysisService } from "../analysis/analysis.service.js";
 import { assertOwner } from "../../utils/ownership.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { briefContentSchema } from "./briefs.schema.js";
@@ -28,6 +30,42 @@ function contentAsText(content, markdown) {
 }
 
 export const briefsService = {
+  async createBriefFromText(userId, { body, subject, senderName }) {
+    const firstLine = body.split(/\r?\n/, 1)[0].trim().slice(0, 80);
+    const emailSubject = subject?.trim() || firstLine || "Pasted email";
+    const sender = senderName?.trim() || "Pasted email";
+    const { project } = await prisma.$transaction(async (tx) => {
+      const createdProject = await tx.project.create({
+        data: {
+          userId,
+          title: emailSubject,
+          status: "ANALYSIS_PENDING",
+        },
+      });
+      await tx.source.create({
+        data: {
+          projectId: createdProject.id,
+          type: "PASTED",
+          body,
+          subject: emailSubject,
+          sender,
+          receivedAt: new Date(),
+        },
+      });
+      return { project: createdProject };
+    });
+
+    const analysis = await analysisService.analyzeAndWait(project.id, userId);
+    if (analysis.status !== "DONE") {
+      throw new ApiError(502, "Analysis failed");
+    }
+
+    const brief = await this.generate(analysis.id, userId, false);
+    return {
+      ...brief,
+      analysis: await analysisService.get(analysis.id, userId),
+    };
+  },
   async generate(analysisId, userId, regenerate) {
     const analysis = await analysisRepository.findById(analysisId);
     if (!analysis) throw new ApiError(404, "Analysis not found");
