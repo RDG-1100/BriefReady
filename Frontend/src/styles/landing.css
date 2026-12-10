@@ -63,13 +63,23 @@
   white-space: nowrap;
 }
 
-.landing-brand img {
-  display: block;
+.landing-brand .brand-badge {
+  display: grid;
+  place-items: center;
   width: 34px;
   height: 34px;
+  flex: 0 0 auto;
   padding: 3px;
   border-radius: 9px;
   background: var(--accent);
+}
+
+.landing-brand .brand-badge img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
 }
 
 .landing-nav-links,
@@ -669,7 +679,7 @@
   font-size: 13px;
 }
 
-.dashboard-preview-topbar .landing-brand img {
+.dashboard-preview-topbar .landing-brand .brand-badge {
   width: 27px;
   height: 27px;
 }
@@ -960,7 +970,7 @@
   font-size: 13px;
 }
 
-.landing-footer .landing-brand img {
+.landing-footer .landing-brand .brand-badge {
   width: 28px;
   height: 28px;
 }
@@ -1105,7 +1115,7 @@
     font-size: 15px;
   }
 
-  .landing-brand img {
+  .landing-brand .brand-badge {
     width: 30px;
     height: 30px;
   }
@@ -1265,7 +1275,7 @@
     font-size: 12px;
   }
 
-  .dashboard-preview-topbar .landing-brand img {
+  .dashboard-preview-topbar .landing-brand .brand-badge {
     width: 23px;
     height: 23px;
   }
