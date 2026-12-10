@@ -17,16 +17,45 @@ export function formatProjectDate(value) {
   });
 }
 
-const getProjects = async (getToken) => {
+function mapProject(project) {
+  const status = statusByBackend[project.status];
+  if (!status) {
+    throw new Error("The projects API returned an unsupported project status.");
+  }
+
+  return {
+    id: project.id,
+    name: project.title,
+    client: project.clientName ?? null,
+    clientEmail: project.clientEmail ?? null,
+    subject: project.originalSubject ?? null,
+    createdAt: project.createdAt ?? null,
+    updatedAt: project.updatedAt ?? null,
+    importedDate: formatProjectDate(project.createdAt),
+    updatedDate: formatProjectDate(project.updatedAt),
+    backendStatus: project.status,
+    status,
+  };
+}
+
+const getDashboardData = async (getToken) => {
   const limit = 100;
   const records = [];
   let page = 1;
   let total = 0;
+  let stats = null;
 
   do {
     const response = await apiRequest(getToken, `/projects?page=${page}&limit=${limit}`);
     if (!Array.isArray(response?.data) || !Number.isInteger(response.total)) {
       throw new Error("The projects API returned an invalid response.");
+    }
+    if (!stats && response.stats) {
+      stats = {
+        totalProjects: response.stats.totalProjects ?? response.total,
+        needsAttention: response.stats.needsAttention ?? 0,
+        readyForBrief: response.stats.readyForBrief ?? 0,
+      };
     }
     records.push(...response.data);
     total = response.total;
@@ -36,26 +65,20 @@ const getProjects = async (getToken) => {
     page += 1;
   } while (records.length < total);
 
-  return records.map((project) => {
-    const status = statusByBackend[project.status];
-    if (!status) {
-      throw new Error("The projects API returned an unsupported project status.");
-    }
+  const projects = records.map(mapProject);
+  return {
+    projects,
+    stats: stats ?? {
+      totalProjects: projects.length,
+      needsAttention: 0,
+      readyForBrief: 0,
+    },
+  };
+};
 
-    return {
-      id: project.id,
-      name: project.title,
-      client: project.clientName ?? null,
-      clientEmail: project.clientEmail ?? null,
-      subject: project.originalSubject ?? null,
-      createdAt: project.createdAt ?? null,
-      updatedAt: project.updatedAt ?? null,
-      importedDate: formatProjectDate(project.createdAt),
-      updatedDate: formatProjectDate(project.updatedAt),
-      backendStatus: project.status,
-      status,
-    };
-  });
+const getProjects = async (getToken) => {
+  const { projects } = await getDashboardData(getToken);
+  return projects;
 };
 
 const createProject = (getToken, project) =>
@@ -143,6 +166,7 @@ const getLatestProjectAnalysis = async (getToken, projectId) => {
 };
 
 export const projectService = {
+  getDashboardData,
   getProjects,
   createProject,
   createSource,
