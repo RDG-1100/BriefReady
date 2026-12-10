@@ -25,31 +25,43 @@ export const projectsRepository = {
         ],
       }),
     };
-    const [rows, total] = await prisma.$transaction([
-      prisma.project.findMany({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: { createdAt: "desc" },
-        include: {
-          sources: {
-            orderBy: { createdAt: "desc" },
-            take: 1,
-            select: {
-              sender: true,
-              subject: true,
+    const [rows, total, totalProjects, needsAttention, readyForBrief] =
+      await prisma.$transaction([
+        prisma.project.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: { createdAt: "desc" },
+          include: {
+            sources: {
+              orderBy: { createdAt: "desc" },
+              take: 1,
+              select: {
+                sender: true,
+                subject: true,
+              },
             },
           },
-        },
-      }),
-      prisma.project.count({ where }),
-    ]);
+        }),
+        prisma.project.count({ where }),
+        prisma.project.count({ where: { userId } }),
+        prisma.project.count({
+          where: { userId, analyses: { none: { status: "DONE" } } },
+        }),
+        prisma.project.count({
+          where: { userId, analyses: { some: { status: "DONE" } } },
+        }),
+      ]);
     const data = rows.map(({ sources, ...project }) => ({
       ...project,
       clientEmail: sources[0]?.sender ?? null,
       originalSubject: sources[0]?.subject ?? null,
     }));
-    return { data, total };
+    return {
+      data,
+      total,
+      stats: { totalProjects, needsAttention, readyForBrief },
+    };
   },
   async update(id, data) {
     try {

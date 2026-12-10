@@ -37,7 +37,7 @@ function resolveRoute(pathname) {
 }
 
 export default function Dashboard({ clerkEnabled = false }) {
-  const { projects, isLoading, error: projectsError, refetch } = useProjects();
+  const { projects, stats, isLoading, error: projectsError, refetch } = useProjects();
   const { pathname, navigate } = useAppNavigation();
   const [showImport, setShowImport] = useState(false);
 
@@ -62,17 +62,11 @@ export default function Dashboard({ clerkEnabled = false }) {
   // Dashboard statistics
   const counts = useMemo(
     () => ({
-      total: projects.length,
-      needsAttention: projects.filter(
-        (project) =>
-          project.status === PROJECT_STATUSES.ANALYSIS_PENDING
-      ).length,
-      readyForBrief: projects.filter(
-        (project) =>
-          project.status === PROJECT_STATUSES.ANALYSED
-      ).length,
+      total: stats.totalProjects,
+      needsAttention: stats.needsAttention,
+      readyForBrief: stats.readyForBrief,
     }),
-    [projects]
+    [stats]
   );
 
   // Search and filter projects
