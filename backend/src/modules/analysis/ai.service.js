@@ -64,10 +64,45 @@ const geminiOutputSchema = {
   required: ["summary", "requirements", "questions"],
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Primary model first, then the optional fallback (skipped if not set in .env)
+function getModels() {
+  return [
+    process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    process.env.GEMINI_FALLBACK_MODEL,
+  ].filter(Boolean);
+}
+
+// Retries on 503/429, skips retired models (404), then tries the next model
+async function generateWithFallback(buildRequest) {
+  const models = getModels();
+  let lastError;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await ai.models.generateContent(buildRequest(model));
+        return { response, modelUsed: model };
+      } catch (err) {
+        lastError = err;
+        const status = err.status || err.code;
+        console.log(`Model ${model} failed (attempt ${attempt + 1}): ${status}`);
+
+        if (status === 404) break; // model retired, skip to the next model
+        if (status !== 503 && status !== 429) throw err; // not retryable
+        await sleep(1000 * 2 ** attempt); // 1s, 2s, 4s
+      }
+    }
+  }
+
+  const busy = new Error("The AI service is busy right now. Please try again in a minute.");
+  busy.cause = lastError;
+  throw busy;
+}
+
 export const aiService = {
   async analyze(sources) {
-    const modelName = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
     const formattedSources = sources
       .map(
         (s) =>
@@ -90,8 +125,8 @@ STRICT RULES:
 5. Generate practical, non-technical client clarification questions linked to the relevant requirement index.
 `;
 
-    const response = await ai.models.generateContent({
-      model: modelName,
+    const { response, modelUsed } = await generateWithFallback((model) => ({
+      model,
       contents: `Analyze the following project sources:\n\n${formattedSources}`,
       config: {
         systemInstruction,
@@ -99,7 +134,7 @@ STRICT RULES:
         responseSchema: geminiOutputSchema,
         temperature: 0.2,
       },
-    });
+    }));
 
     const parsed = JSON.parse(response.text);
 
@@ -154,7 +189,7 @@ STRICT RULES:
 
     return {
       summary: parsed.summary || "Analysis completed.",
-      model: modelName,
+      model: modelUsed,
       requirements,
       questions,
     };
