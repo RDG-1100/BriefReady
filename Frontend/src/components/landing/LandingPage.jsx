@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -8,10 +9,34 @@ import {
   ListChecks,
   Mail,
   Sparkles,
+  X,
 } from "lucide-react";
 import { SignInButton, SignUpButton } from "@clerk/react";
 import ParticleBackground from "./ParticleBackground";
 import Reveal from "./Reveal";
+
+const TEAM_CONTACTS = [
+  {
+    name: "Dwaipayan Barui",
+    role: "Backend & REST APIs",
+    email: "dwaipayanbarui99209@gmail.com",
+  },
+  {
+    name: "Rounak Dasgupta",
+    role: "Frontend & UI/UX",
+    email: "rounakdgp2006@gmail.com",
+  },
+  {
+    name: "Swagata Debnath",
+    role: "Full-Stack & Integration",
+    email: "debnathswagata2005@gmail.com",
+  },
+  {
+    name: "Saket Gobindam Shaw",
+    role: "AI Integration & QA",
+    email: "saketgshaw1402@gmail.com",
+  },
+];
 
 const steps = [
   {
@@ -174,7 +199,7 @@ function DashboardPreview() {
           <div><span>Ready for brief</span><strong>02</strong><small>Analysis reviewed</small></div>
         </div>
         <div className="preview-projects">
-          <div className="preview-projects-heading"><strong>All projects</strong><span>All　 Not analysed　 Ready for brief</span></div>
+          <div className="preview-projects-heading"><strong>All projects</strong><span>All  Not analysed  Ready for brief</span></div>
           <div className="preview-table">
             <div className="preview-table-head"><span>PROJECT</span><span>CLIENT</span><span>ANALYSIS STATUS</span></div>
             {projects.map((project) => (
@@ -201,6 +226,13 @@ function DashboardPreview() {
 }
 
 export default function LandingPage() {
+  const [showContactModal, setShowContactModal] = useState(false);
+
+  const handleOpenContact = (e) => {
+    e.preventDefault();
+    setShowContactModal(true);
+  };
+
   return (
     <main className="landing-page" id="top">
       <ParticleBackground />
@@ -211,7 +243,7 @@ export default function LandingPage() {
             <nav className="landing-nav-links" aria-label="Main navigation">
               <a href="#product">Product</a>
               <a href="#how-it-works">How It Works</a>
-              <a href="#contact">Contact</a>
+              <a href="#contact" onClick={handleOpenContact}>Contact</a>
             </nav>
             <div className="landing-nav-actions">
               <SignInButton mode="modal">
@@ -307,11 +339,52 @@ export default function LandingPage() {
           <nav aria-label="Footer navigation">
             <a href="#product">Product</a>
             <a href="#how-it-works">How It Works</a>
-            <a href="#contact">Contact</a>
+            <a href="#contact" onClick={handleOpenContact}>Contact</a>
           </nav>
           <span>© {new Date().getFullYear()} BriefReady</span>
         </footer>
       </div>
+
+      {showContactModal && (
+        <div
+          className="contact-modal-overlay"
+          onClick={() => setShowContactModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="contact-modal-title"
+        >
+          <div
+            className="contact-modal-card"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="contact-modal-header">
+              <h3 id="contact-modal-title">Team BriefReady</h3>
+              <button
+                type="button"
+                className="contact-close-btn"
+                onClick={() => setShowContactModal(false)}
+                aria-label="Close contact modal"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="contact-modal-sub">
+              Have questions or feedback? Reach out directly to our team.
+            </p>
+            <div className="contact-team-list">
+              {TEAM_CONTACTS.map((member) => (
+                <div key={member.email} className="contact-member-row">
+                  <div>
+                    <strong>{member.name}</strong>
+                    <span>{member.role}</span>
+                  </div>
+                  <a href={`mailto:${member.email}`}>{member.email}</a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

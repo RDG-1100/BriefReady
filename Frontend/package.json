@@ -11,6 +11,7 @@
   "dependencies": {
     "@clerk/react": "^6.20.1",
     "@vitejs/plugin-react": "latest",
+    "jspdf": "^4.2.1",
     "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
