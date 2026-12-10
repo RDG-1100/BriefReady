@@ -5,7 +5,7 @@ import { projectService } from "../../services/projectService";
 export default function PasteEmailModal({ onClose, onCreated }) {
   const { getToken } = useAuth();
   const submittingRef = useRef(false);
-  const [clientEmail, setClientEmail] = useState("");
+  const [senderName, setSenderName] = useState("");
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -14,8 +14,8 @@ export default function PasteEmailModal({ onClose, onCreated }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (submittingRef.current) return;
-    if (!body.trim()) {
-      setError("Email body is required.");
+    if (body.trim().length < 20) {
+      setError("Email body must be at least 20 characters.");
       return;
     }
 
@@ -24,16 +24,13 @@ export default function PasteEmailModal({ onClose, onCreated }) {
     setError("");
     try {
       const cleanSubject = subject.trim();
-      const project = await projectService.createProject(getToken, {
-        title: cleanSubject.slice(0, 200) || "Pasted Email Request",
-        source: {
-          body: body.trim(),
-          subject: cleanSubject || null,
-          sender: clientEmail.trim() || null,
-        },
+      const brief = await projectService.createBriefFromPaste(getToken, {
+        body: body.trim(),
+        subject: cleanSubject || undefined,
+        senderName: senderName.trim() || undefined,
       });
-      if (!project?.id) {
-        throw new Error("The project API did not return a project ID.");
+      if (!brief?.projectId) {
+        throw new Error("The paste API did not return a project ID.");
       }
 
       await onCreated?.();
@@ -77,21 +74,21 @@ export default function PasteEmailModal({ onClose, onCreated }) {
         <form onSubmit={handleSubmit}>
           <div className="paste-email-fields">
             <label className="paste-email-field">
-              <span>Client email <span className="field-optional">(optional)</span></span>
+              <span>Sender name <span className="field-optional">(optional)</span></span>
               <input
-                type="email"
-                maxLength={320}
-                value={clientEmail}
-                onChange={(event) => setClientEmail(event.target.value)}
-                placeholder="name@example.com"
-                autoComplete="email"
+                type="text"
+                maxLength={100}
+                value={senderName}
+                onChange={(event) => setSenderName(event.target.value)}
+                placeholder="Client or sender name"
+                autoComplete="name"
               />
             </label>
             <label className="paste-email-field">
               <span>Email subject <span className="field-optional">(optional)</span></span>
               <input
                 type="text"
-                maxLength={500}
+                maxLength={200}
                 value={subject}
                 onChange={(event) => setSubject(event.target.value)}
                 placeholder="Project request"
@@ -103,7 +100,8 @@ export default function PasteEmailModal({ onClose, onCreated }) {
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 placeholder="Paste the client email here..."
-                maxLength={50000}
+                maxLength={20000}
+                minLength={20}
                 rows={8}
                 required
               />
@@ -124,7 +122,7 @@ export default function PasteEmailModal({ onClose, onCreated }) {
             <button
               type="submit"
               className="primary-button"
-              disabled={submitting || !body.trim()}
+              disabled={submitting || body.trim().length < 20}
             >
               {submitting ? "Adding..." : "Add Project"}
             </button>

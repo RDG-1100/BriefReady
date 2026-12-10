@@ -87,6 +87,12 @@ const createProject = (getToken, project) =>
     body: JSON.stringify(project),
   });
 
+const createBriefFromPaste = (getToken, email) =>
+  apiRequest(getToken, "/briefs/paste", {
+    method: "POST",
+    body: JSON.stringify(email),
+  });
+
 const createSource = (getToken, projectId, source) =>
   apiRequest(getToken, `/projects/${encodeURIComponent(projectId)}/sources`, {
     method: "POST",
@@ -169,6 +175,7 @@ export const projectService = {
   getDashboardData,
   getProjects,
   createProject,
+  createBriefFromPaste,
   createSource,
   getMissingDetailCount,
   getBriefByProject,

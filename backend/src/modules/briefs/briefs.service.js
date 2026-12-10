@@ -2,7 +2,6 @@ import { prisma } from "../../config/db.js";
 import { briefsRepository } from "../../repositories/briefs.repo.js";
 import { analysisRepository } from "../../repositories/analysis.repo.js";
 import { projectsRepository } from "../../repositories/projects.repo.js";
-import { analysisService } from "../analysis/analysis.service.js";
 import { assertOwner } from "../../utils/ownership.js";
 import { ApiError } from "../../utils/ApiError.js";
 import { briefContentSchema } from "./briefs.schema.js";
@@ -55,15 +54,9 @@ export const briefsService = {
       return { project: createdProject };
     });
 
-    const analysis = await analysisService.analyzeAndWait(project.id, userId);
-    if (analysis.status !== "DONE") {
-      throw new ApiError(502, "Analysis failed");
-    }
-
-    const brief = await this.generate(analysis.id, userId, false);
     return {
-      ...brief,
-      analysis: await analysisService.get(analysis.id, userId),
+      projectId: project.id,
+      status: project.status,
     };
   },
   async generate(analysisId, userId, regenerate) {
