@@ -7,6 +7,16 @@ export const projectsRepository = {
         userId: data.userId,
         title: data.title,
         clientName: data.clientName ?? null,
+        ...(data.source && {
+          sources: {
+            create: {
+              type: "PASTED",
+              body: data.source.body,
+              subject: data.source.subject ?? null,
+              sender: data.source.sender ?? null,
+            },
+          },
+        }),
       },
     });
   },

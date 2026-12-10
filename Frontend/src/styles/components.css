@@ -758,7 +758,7 @@
   .top-actions {
     display: grid;
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -766,6 +766,16 @@
     grid-column: 1 / -1;
     width: 100%;
     max-width: none;
+  }
+
+  .top-actions > .primary-button,
+  .top-actions > .secondary-button {
+    width: 100%;
+  }
+
+  .top-actions > .profile-menu {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .top-actions.settings-actions {
@@ -790,12 +800,22 @@
 
   .top-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
-  .top-actions > .primary-button {
-    justify-self: start;
+  .top-actions > .primary-button,
+  .top-actions > .secondary-button {
+    min-width: 0;
+    padding-right: 8px;
+    padding-left: 8px;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .top-actions > .profile-menu {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 
   .dashboard-intro {

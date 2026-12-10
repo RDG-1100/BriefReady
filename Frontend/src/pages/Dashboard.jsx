@@ -8,6 +8,7 @@ import { useAppNavigation } from "../hooks/useAppNavigation";
 import Header from "../components/layout/Header";
 import MainLayout from "../components/layout/MainLayout";
 import ImportGmailModal from "../components/gmail/ImportGmailModal";
+import PasteEmailModal from "../components/gmail/PasteEmailModal";
 import GmailSettings from "../components/gmail/GmailSettings";
 
 import StatsOverview from "../components/dashboard/StatsOverview";
@@ -40,6 +41,7 @@ export default function Dashboard({ clerkEnabled = false }) {
   const { projects, stats, isLoading, error: projectsError, refetch } = useProjects();
   const { pathname, navigate } = useAppNavigation();
   const [showImport, setShowImport] = useState(false);
+  const [showPasteEmail, setShowPasteEmail] = useState(false);
 
   const [activeFilter, setActiveFilter] = useState("All");
   const [search, setSearch] = useState("");
@@ -125,6 +127,7 @@ export default function Dashboard({ clerkEnabled = false }) {
         onBackToOverview={() => navigate("/")}
         onSettingsClick={() => setSettingsView(true)}
         onImportClick={() => setShowImport(true)}
+        onPasteEmailClick={() => setShowPasteEmail(true)}
         onSearchChange={(value) => {
           setSearch(value);
           setPage(1);
@@ -227,6 +230,12 @@ export default function Dashboard({ clerkEnabled = false }) {
         <ImportGmailModal
           onClose={() => setShowImport(false)}
           onImported={refetch}
+        />
+      )}
+      {showPasteEmail && (
+        <PasteEmailModal
+          onClose={() => setShowPasteEmail(false)}
+          onCreated={refetch}
         />
       )}
     </MainLayout>

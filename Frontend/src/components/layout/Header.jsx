@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { ClipboardPaste, Mail } from "lucide-react";
 import SearchBar from "../common/SearchBar";
 import Button from "../common/Button";
 import ProfileMenu from "./ProfileMenu";
@@ -7,6 +7,7 @@ export default function Header({
   search,
   onSearchChange,
   onImportClick,
+  onPasteEmailClick,
   onSettingsClick,
   settingsView = false,
   clerkEnabled = false,
@@ -42,6 +43,13 @@ export default function Header({
               onClick={onImportClick}
             >
               Import from Gmail
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<ClipboardPaste size={16} />}
+              onClick={onPasteEmailClick}
+            >
+              Paste Email
             </Button>
           </>
         )}
