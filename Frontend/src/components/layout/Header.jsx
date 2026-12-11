@@ -6,7 +6,9 @@ import ProfileMenu from "./ProfileMenu";
 export default function Header({
   search,
   onSearchChange,
-  onImportClick,
+  onGmailButtonClick,
+  gmailButtonLabel = "Import from Gmail",
+  gmailButtonDisabled = false,
   onPasteEmailClick,
   onSettingsClick,
   settingsView = false,
@@ -40,9 +42,10 @@ export default function Header({
             <Button
               variant="primary"
               icon={<Mail size={16} />}
-              onClick={onImportClick}
+              disabled={gmailButtonDisabled}
+              onClick={onGmailButtonClick}
             >
-              Import from Gmail
+              {gmailButtonLabel}
             </Button>
             <Button
               variant="secondary"

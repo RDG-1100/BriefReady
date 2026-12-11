@@ -10,6 +10,7 @@ export function useGmail() {
   const [connected, setConnected] = useState(false);
   const [accountEmail, setAccountEmail] = useState("");
   const [loading, setLoading] = useState(true);
+  const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [connectionError, setConnectionError] = useState("");
@@ -45,6 +46,7 @@ export function useGmail() {
   }, [refresh]);
 
   const connect = useCallback(async () => {
+    setConnecting(true);
     setConnectionError("");
     try {
       if (!user) throw new Error("Your account is not available.");
@@ -64,6 +66,7 @@ export function useGmail() {
       window.location.href = url.href;
     } catch (connectionError) {
       setConnectionError(connectionError.message || "Unable to connect Gmail.");
+      setConnecting(false);
     }
   }, [user]);
 
@@ -71,6 +74,7 @@ export function useGmail() {
     connected,
     accountEmail,
     loading,
+    connecting,
     error,
     statusMessage,
     connectionError,

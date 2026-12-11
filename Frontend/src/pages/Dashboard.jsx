@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { useProjects } from "../hooks/useProjects";
 import { useAppNavigation } from "../hooks/useAppNavigation";
+import { useGmail } from "../hooks/useGmail";
 
 import Header from "../components/layout/Header";
 import MainLayout from "../components/layout/MainLayout";
@@ -40,6 +41,15 @@ function resolveRoute(pathname) {
 export default function Dashboard({ clerkEnabled = false }) {
   const { projects, stats, isLoading, error: projectsError, refetch } = useProjects();
   const { pathname, navigate } = useAppNavigation();
+  const {
+    connected: gmailConnected,
+    loading: gmailLoading,
+    connecting: gmailConnecting,
+    error: gmailStatusError,
+    connectionError: gmailConnectionError,
+    connect: connectGmail,
+    refresh: refreshGmailStatus,
+  } = useGmail();
   const [showImport, setShowImport] = useState(false);
   const [showPasteEmail, setShowPasteEmail] = useState(false);
 
@@ -51,6 +61,27 @@ export default function Dashboard({ clerkEnabled = false }) {
   const workspaceView =
     !settingsView &&
     (route.type === "analysis-pending" || route.type === "brief");
+  const gmailButtonError = gmailConnectionError || gmailStatusError;
+  const gmailButtonLabel = gmailLoading
+    ? "Checking..."
+    : gmailConnecting
+      ? "Connecting..."
+      : gmailStatusError
+        ? "Retry Gmail check"
+        : gmailConnected
+          ? "Import from Gmail"
+          : "Connect Gmail";
+
+  const handleGmailButtonClick = () => {
+    if (gmailLoading || gmailConnecting) return;
+    if (gmailStatusError) {
+      refreshGmailStatus();
+    } else if (gmailConnected) {
+      setShowImport(true);
+    } else {
+      connectGmail();
+    }
+  };
 
   const pageSize = 6;
   const hour = new Date().getHours();
@@ -122,17 +153,25 @@ export default function Dashboard({ clerkEnabled = false }) {
       <Header
         search={search}
         clerkEnabled={clerkEnabled}
+        gmailButtonLabel={gmailButtonLabel}
+        gmailButtonDisabled={gmailLoading || gmailConnecting}
+        onGmailButtonClick={handleGmailButtonClick}
         settingsView={settingsView || route.type !== "overview"}
         workspaceBackButton={workspaceView}
         onBackToOverview={() => navigate("/")}
         onSettingsClick={() => setSettingsView(true)}
-        onImportClick={() => setShowImport(true)}
         onPasteEmailClick={() => setShowPasteEmail(true)}
         onSearchChange={(value) => {
           setSearch(value);
           setPage(1);
         }}
       />
+
+      {gmailButtonError && (
+        <p className="project-page-error" role="alert">
+          {gmailButtonError}
+        </p>
+      )}
 
       {settingsView ? (
         <>

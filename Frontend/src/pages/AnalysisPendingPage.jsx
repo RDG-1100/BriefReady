@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import WorkingCharacter from "../components/WorkingCharacter";
 import { PROJECT_STATUSES } from "../data/projectConstants";
@@ -37,6 +37,10 @@ export default function AnalysisPendingPage({
   const [aiError, setAiError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const analysisRequestRef = useRef(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const counts = useMemo(
     () => ({
