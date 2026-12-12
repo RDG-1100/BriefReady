@@ -3,11 +3,32 @@ import { useAuth, useUser } from "@clerk/react";
 import { apiRequest } from "../services/apiClient";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+
+async function requestGoogleScopes(user, additionalScopes) {
+  if (!user) throw new Error("Your account is not available.");
+
+  const redirectUrl = window.location.href;
+  const google = user.externalAccounts?.find(
+    (account) => account.provider === "google",
+  );
+  const result = google
+    ? await google.reauthorize({ additionalScopes, redirectUrl })
+    : await user.createExternalAccount({
+        strategy: "oauth_google",
+        additionalScopes,
+        redirectUrl,
+      });
+  const url = result.verification?.externalVerificationRedirectURL;
+  if (!url) throw new Error("Clerk did not provide a Gmail authorization link.");
+  window.location.href = url.href;
+}
 
 export function useGmail() {
   const { getToken } = useAuth();
   const { user } = useUser();
   const [connected, setConnected] = useState(false);
+  const [canSend, setCanSend] = useState(false);
   const [accountEmail, setAccountEmail] = useState("");
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
@@ -26,10 +47,12 @@ export function useGmail() {
       }
 
       setConnected(data.connected);
+      setCanSend(data.canSend === true);
       setAccountEmail(data.connected ? data.emailAddress || "" : "");
       setStatusMessage(data.connected ? "" : data.message || "");
     } catch (requestError) {
       setConnected(false);
+      setCanSend(false);
       setAccountEmail("");
       const detail =
         requestError instanceof TypeError
@@ -49,29 +72,27 @@ export function useGmail() {
     setConnecting(true);
     setConnectionError("");
     try {
-      if (!user) throw new Error("Your account is not available.");
-      const redirectUrl = window.location.href;
-      const google = user.externalAccounts?.find(
-        (account) => account.provider === "google",
-      );
-      const res = google
-        ? await google.reauthorize({ additionalScopes: [GMAIL_SCOPE], redirectUrl })
-        : await user.createExternalAccount({
-            strategy: "oauth_google",
-            additionalScopes: [GMAIL_SCOPE],
-            redirectUrl,
-          });
-      const url = res.verification?.externalVerificationRedirectURL;
-      if (!url) throw new Error("Clerk did not provide a Gmail authorization link.");
-      window.location.href = url.href;
+      await requestGoogleScopes(user, [GMAIL_SCOPE]);
     } catch (connectionError) {
       setConnectionError(connectionError.message || "Unable to connect Gmail.");
       setConnecting(false);
     }
   }, [user]);
 
+  const requestGmailSendPermission = useCallback(async () => {
+    setConnecting(true);
+    setConnectionError("");
+    try {
+      await requestGoogleScopes(user, [GMAIL_SCOPE, GMAIL_SEND_SCOPE]);
+    } catch (connectionError) {
+      setConnectionError(connectionError.message || "Unable to enable Gmail sending.");
+      setConnecting(false);
+    }
+  }, [user]);
+
   return {
     connected,
+    canSend,
     accountEmail,
     loading,
     connecting,
@@ -79,6 +100,7 @@ export function useGmail() {
     statusMessage,
     connectionError,
     connect,
+    requestGmailSendPermission,
     refresh,
   };
 }

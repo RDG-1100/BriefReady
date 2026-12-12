@@ -12,6 +12,7 @@ import projectRoutes from "./modules/projects/projects.routes.js";
 import sourceRoutes from "./modules/sources/sources.routes.js";
 import analysisRoutes from "./modules/analysis/analysis.routes.js";
 import briefRoutes from "./modules/briefs/briefs.routes.js";
+import emailRoutes from "./modules/emails/emails.routes.js";
 
 const app = express();
 
@@ -43,6 +44,7 @@ app.use("/api/v1/projects", projectRoutes);
 app.use("/api/v1", sourceRoutes);
 app.use("/api/v1", analysisRoutes);
 app.use("/api/v1", briefRoutes);
+app.use("/api/v1", emailRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

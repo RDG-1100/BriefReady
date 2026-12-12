@@ -5,24 +5,40 @@ import { ApiError } from "../../utils/ApiError.js";
 import { parseEmailBody } from "./gmail.parser.js";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
 
 async function getGoogleToken(clerkId) {
-  const { data } = await clerkClient.users.getUserOauthAccessToken(clerkId, "oauth_google");
+  const { data } = await clerkClient.users.getUserOauthAccessToken(
+    clerkId,
+    "oauth_google",
+  );
   return data[0] ?? null;
 }
 
 export async function getStatus(clerkId) {
-  const t = await getGoogleToken(clerkId);
-  return { connected: !!t && (t.scopes ?? []).includes(GMAIL_SCOPE) };
+  const token = await getGoogleToken(clerkId);
+  const scopes = token?.scopes ?? [];
+
+  return {
+    connected: scopes.includes(GMAIL_SCOPE),
+    canSend: scopes.includes(GMAIL_SEND_SCOPE),
+  };
 }
 
-async function getGmail(clerkId) {
-  const t = await getGoogleToken(clerkId);
-  if (!t || !(t.scopes ?? []).includes(GMAIL_SCOPE)) {
-    throw new ApiError(403, "Gmail not connected");
+async function getGmail(clerkId, requiredScope = GMAIL_SCOPE) {
+  const token = await getGoogleToken(clerkId);
+
+  if (!token || !(token.scopes ?? []).includes(requiredScope)) {
+    throw new ApiError(
+      403,
+      requiredScope === GMAIL_SEND_SCOPE
+        ? "Gmail sending permission is required. Connect or authorize Gmail sending to continue."
+        : "Gmail not connected",
+    );
   }
+
   const auth = new google.auth.OAuth2();
-  auth.setCredentials({ access_token: t.token });
+  auth.setCredentials({ access_token: token.token });
   return google.gmail({ version: "v1", auth });
 }
 
@@ -215,5 +231,64 @@ export async function importMessages(
       alreadyImported: results.filter((r) => r.status === "already_imported").length,
       failed: results.filter((r) => r.status === "failed").length,
     },
+  };
+}
+
+export async function sendMessage(clerkId, { to, subject, body }) {
+  let gmail;
+  try {
+    gmail = await getGmail(clerkId, GMAIL_SEND_SCOPE);
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(502, "Unable to verify Gmail sending authorization");
+  }
+
+  const recipient = String(to || "").trim();
+  const emailSubject = String(subject || "").trim();
+  const emailBody = String(body || "").trim();
+
+  if (!recipient || !emailSubject || !emailBody) {
+    throw new ApiError(400, "Recipient, subject and message are required");
+  }
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+    throw new ApiError(400, "Invalid recipient email");
+  }
+
+  if (/[\r\n]/.test(recipient) || /[\r\n]/.test(emailSubject)) {
+    throw new ApiError(400, "Invalid email headers");
+  }
+
+  const encodedSubject = Buffer.from(emailSubject, "utf8").toString("base64");
+  const encodedBody = Buffer.from(emailBody, "utf8")
+    .toString("base64")
+    .match(/.{1,76}/g)
+    .join("\r\n");
+
+  const rawMessage = [
+    `To: ${recipient}`,
+    `Subject: =?UTF-8?B?${encodedSubject}?=`,
+    "MIME-Version: 1.0",
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: base64",
+    "",
+    encodedBody,
+  ].join("\r\n");
+
+  const raw = Buffer.from(rawMessage).toString("base64url");
+
+  let response;
+  try {
+    response = await gmail.users.messages.send({
+      userId: "me",
+      requestBody: { raw },
+    });
+  } catch {
+    throw new ApiError(502, "Gmail could not send the message");
+  }
+
+  return {
+    messageId: response.data.id,
+    threadId: response.data.threadId,
   };
 }
