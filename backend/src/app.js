@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import { clerkMiddleware } from "@clerk/express";
+import { clerkMiddleware, getAuth } from "@clerk/express";
 import { notFound, errorHandler } from "./middlewares/error.middleware.js";
 import { generalLimiter } from "./middlewares/rateLimit.middleware.js";
 import webhookRoutes from "./modules/webhooks/clerk.webhook.js";
@@ -17,12 +17,13 @@ import emailRoutes from "./modules/emails/emails.routes.js";
 const app = express();
 
 app.use(helmet());
-const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean)
 
-app.use(cors({ origin: allowedOrigins, credentials: true }))
+const allowedOrigins = (process.env.CORS_ORIGINS ?? "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
@@ -44,6 +45,16 @@ app.use("/api/v1", sourceRoutes);
 app.use("/api/v1", analysisRoutes);
 app.use("/api/v1", briefRoutes);
 app.use("/api/v1", emailRoutes);
+
+app.post("/api/extension/analyse", (req, res) => {
+  const { userId } = getAuth(req);
+  if (!userId) return res.status(401).json({ error: "Unauthorized" });
+
+  const { text, sourceUrl } = req.body ?? {};
+  if (!text) return res.status(400).json({ error: "No text" });
+
+  res.json({ userId, text, sourceUrl });
+});
 
 app.use(notFound);
 app.use(errorHandler);
