@@ -16,7 +16,14 @@ import briefRoutes from "./modules/briefs/briefs.routes.js";
 const app = express();
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(cors({
+  origin: [
+    'http://localhost:5173',
+    'https://briefready-neon-seven.vercel.app',
+    'chrome-extension://llihlodhbebpdfllhjpaidaconejojij',
+  ],
+  credentials: true,
+}))
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
 app.use("/api/v1/webhooks", webhookRoutes);
