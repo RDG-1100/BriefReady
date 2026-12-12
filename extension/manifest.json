@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "BriefReady",
+  "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1qbeux5QB5EGp35ZoszCbZX6g1heGknxLbo8RKA3w8wfI0aZ3p+/vNno8caECYx/W7GUjdgiw4K9d9O7uyMSHhj0OwlcrFFT44Moakpf4ZvxaqDIHx2IcWNXdrBOWWauCAa1liJjvdYgrVAbiRM4b8o7jG8OfhynDI7lQ5orIzNs7b6vSBG81/doxv5Mf8mfqwmjXOjO5Squx5rozBrBEI2MQ2jJ3PL+oQeO3CbzHxAaeh7K1nlkjTcgN1dcsNHhRncZecMWjyQJoI1g+K8VmFpxqQcmZYnIK/g6qQeSsstY2suwhSjSjzoLzAnj7vfkh/oQne/duFeB68muakOe0QIDAQAB",
+  "permissions": ["contextMenus", "sidePanel", "storage", "activeTab", "cookies"],
+  "host_permissions": [
+        "http://localhost/*",
+        "https://tough-pug-202.clerk.accounts.dev/*",
+        "https://briefready-production-7359044c.up.railway.app/*"
+    ],
+  "action": { "default_title": "BriefReady" },
+  "side_panel": { "default_path": "index.html" },
+  "background": { "service_worker": "src/background.ts", "type": "module" }
+}
