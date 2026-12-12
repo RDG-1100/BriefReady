@@ -122,6 +122,26 @@ const getMissingDetailCount = async (getToken, projectId) => {
 const getBriefByProject = (getToken, projectId) =>
   apiRequest(getToken, `/projects/${encodeURIComponent(projectId)}/brief`);
 
+const generateClarificationEmail = (getToken, projectId) =>
+  apiRequest(
+    getToken,
+    `/projects/${encodeURIComponent(projectId)}/clarification-email`,
+    {
+      method: "POST",
+      body: JSON.stringify({}),
+    },
+  );
+
+const sendClarificationEmail = (getToken, projectId, payload) =>
+  apiRequest(
+    getToken,
+    `/projects/${encodeURIComponent(projectId)}/clarification-email/send`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+
 const getProjectSources = async (getToken, projectId) => {
   const path = `/projects/${encodeURIComponent(projectId)}/sources`;
   const limit = 100;
@@ -179,6 +199,8 @@ export const projectService = {
   createSource,
   getMissingDetailCount,
   getBriefByProject,
+  generateClarificationEmail,
+  sendClarificationEmail,
   getProjectSources,
   runProjectAnalysis,
   generateBrief,

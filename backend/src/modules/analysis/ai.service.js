@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { ApiError } from "../../utils/ApiError.js";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -64,6 +65,21 @@ const geminiOutputSchema = {
   required: ["summary", "requirements", "questions"],
 };
 
+const clarificationEmailOutputSchema = {
+  type: Type.OBJECT,
+  properties: {
+    subject: {
+      type: Type.STRING,
+      description: "A professional, descriptive subject that uses the actual project title when available.",
+    },
+    body: {
+      type: Type.STRING,
+      description: "A concise, structured plain-text client email with readable line breaks and no fabricated sender name.",
+    },
+  },
+  required: ["subject", "body"],
+};
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Primary model first, then the optional fallback (skipped if not set in .env)
@@ -75,14 +91,17 @@ function getModels() {
 }
 
 // Retries on 503/429, skips retired models (404), then tries the next model
-async function generateWithFallback(buildRequest) {
+async function generateWithFallback(
+  buildRequest,
+  generateContent = (request) => ai.models.generateContent(request),
+) {
   const models = getModels();
   let lastError;
 
   for (const model of models) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const response = await ai.models.generateContent(buildRequest(model));
+        const response = await generateContent(buildRequest(model));
         return { response, modelUsed: model };
       } catch (err) {
         lastError = err;
@@ -101,7 +120,161 @@ async function generateWithFallback(buildRequest) {
   throw busy;
 }
 
+export async function generateClarificationEmail({
+  project,
+  analysis,
+  requirements,
+  questions,
+}, generateContent) {
+  const confirmedRequirements = requirements
+    .filter((requirement) => requirement.type === "CONFIRMED")
+    .map((requirement) => requirement.text);
+  const requirementsWithClosedQuestions = new Set(
+    questions
+      .filter(
+        (question) =>
+          question.status === "ASKED" || question.status === "ANSWERED",
+      )
+      .map((question) => question.requirementId)
+      .filter(Boolean),
+  );
+  const clarificationRequirements = requirements
+    .filter(
+      (requirement) =>
+        (requirement.type === "UNCLEAR" || requirement.type === "MISSING") &&
+        !requirementsWithClosedQuestions.has(requirement.id),
+    )
+    .map((requirement) => ({
+      type: requirement.type,
+      text: requirement.text,
+      reason: requirement.reason,
+    }));
+  const requirementsById = new Map(
+    requirements.map((requirement) => [requirement.id, requirement]),
+  );
+  const pendingQuestions = questions
+    .filter((question) => question.status === "PENDING")
+    .map((question) => ({
+      text: question.text,
+      relatedRequirement:
+        requirementsById.get(question.requirementId)?.text ?? null,
+    }));
+
+  if (!clarificationRequirements.length && !pendingQuestions.length) {
+    throw new ApiError(409, "No new clarification email is needed");
+  }
+
+  const input = {
+    project: {
+      title: project.title,
+      clientName: project.clientName,
+    },
+    savedAnalysisSummary: analysis.summary,
+    confirmedRequirements,
+    clarificationRequirements,
+    pendingQuestions,
+  };
+  const systemInstruction = `
+You are an expert client communication assistant for freelancers.
+Write a professional, formal, natural and concise plain-text clarification
+email using only the supplied saved project analysis and unresolved context.
+
+SUBJECT:
+- Write a descriptive subject relevant to the actual project.
+- Use the exact project title from the input when it is available. Suitable
+  patterns include "Project Clarifications Required – [Project Name]" and
+  "A Few Details to Confirm – [Project Name]".
+- Do not invent a project name. If no title is available, use
+  "Project Clarifications Required".
+- Do not use vague subjects such as "Hello" or "Some Questions".
+
+EMAIL BODY FORMAT:
+1. Start with a professional greeting. Use the supplied client name only when
+   present; otherwise use "Hello,".
+2. Add one short paragraph thanking the client for sharing the project details.
+3. Add one short sentence explaining that a few details need clarification
+   before proceeding.
+4. Present only the actual clarification questions in a readable list.
+   When several questions naturally belong to categories, group them under
+   short, accurate numbered headings and put each question on its own bullet.
+   Otherwise use a simple numbered list with one actual question on each line;
+   do not combine questions in a paragraph or add generic headings.
+5. Add a short closing paragraph asking the client to share their responses.
+6. End with "Thank you for your time." followed by "Best regards," on its own
+   line. Do not add a sender name or signature.
+Keep blank lines between paragraphs and preserve line breaks. Return a plain-text
+body; do not use Markdown formatting other than numbered points and hyphen
+bullets for the question list.
+
+STRICT RULES:
+1. Include only genuinely UNCLEAR and MISSING requirements and the supplied
+   PENDING questions. CONFIRMED requirements are context only and must never be
+   asked as questions.
+2. Questions already marked ASKED or ANSWERED are intentionally excluded; do
+   not repeat them or use recorded answers as unanswered details.
+3. Do not ask the same detail twice when a pending question already covers an
+   unresolved requirement.
+4. Do not invent questions, project details, features, deadlines, budgets,
+   commitments or client preferences.
+5. If there are only two unresolved questions, include only those two. Do not
+   add generic questions to fill sections.
+6. Use the existing saved analysis. Do not reanalyse original source emails.
+7. Do not make assumptions and present them as facts.
+8. Use simple, polite language and avoid unnecessarily complicated business
+   language or technical jargon.
+9. Do not mention AI, internal analysis, missing fields or database information.
+10. Do not attach or refer to a PDF brief.
+11. Do not include a fabricated sender name or signature.
+12. If no clarification is needed, do not invent questions or generate a
+    generic email.
+Return only the requested subject and body as JSON matching the response schema.
+`;
+
+  let response;
+  try {
+    ({ response } = await generateWithFallback(
+      (model) => ({
+        model,
+        contents: JSON.stringify(input),
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: clarificationEmailOutputSchema,
+          temperature: 0.2,
+        },
+      }),
+      generateContent,
+    ));
+  } catch (error) {
+    const apiError = new ApiError(502, "Unable to generate a clarification email");
+    apiError.cause = error;
+    throw apiError;
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(response.text);
+  } catch {
+    throw new ApiError(502, "The AI service returned an invalid clarification email");
+  }
+
+  if (
+    typeof parsed?.subject !== "string" ||
+    typeof parsed?.body !== "string" ||
+    !parsed.subject.trim() ||
+    !parsed.body.trim()
+  ) {
+    throw new ApiError(502, "The AI service returned an invalid clarification email");
+  }
+
+  return {
+    subject: parsed.subject.trim(),
+    body: parsed.body.trim(),
+  };
+}
+
 export const aiService = {
+  generateClarificationEmail,
   async analyze(sources) {
     const formattedSources = sources
       .map(

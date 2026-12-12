@@ -19,6 +19,16 @@ DELETE {{baseUrl}}/users/me
 ### Gmail connection status
 GET {{baseUrl}}/gmail/status
 
+### Send a Gmail message
+POST {{baseUrl}}/gmail/send
+Content-Type: application/json
+
+{
+  "to": "client@example.com",
+  "subject": "Project clarification",
+  "body": "Could you clarify the launch date?"
+}
+
 ### List Gmail messages
 GET {{baseUrl}}/gmail/messages?q=website&pageToken=
 
@@ -32,6 +42,19 @@ Content-Type: application/json
 {
   "projectId": "{{projectId}}",
   "messageIds": ["mock-1", "mock-2"]
+}
+
+### Draft a clarification email for a project
+POST {{baseUrl}}/projects/{{projectId}}/clarification-email
+
+### Send a reviewed clarification email
+POST {{baseUrl}}/projects/{{projectId}}/clarification-email/send
+Content-Type: application/json
+
+{
+  "to": "client@example.com",
+  "subject": "A few questions about your project",
+  "body": "Hi, could you clarify the launch date?"
 }
 
 ### Create a project

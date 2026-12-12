@@ -4,12 +4,15 @@ import { useGmail } from "../../hooks/useGmail";
 export default function GmailSettings() {
   const {
     connected,
+    canSend,
     accountEmail,
     loading,
+    connecting,
     error,
     statusMessage,
     connectionError,
     connect,
+    requestGmailSendPermission,
     refresh,
   } = useGmail();
 
@@ -96,9 +99,21 @@ export default function GmailSettings() {
                   : "Connect Gmail"}
             </button>
           )}
+          {connected && !canSend && (
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={loading || connecting}
+              onClick={requestGmailSendPermission}
+            >
+              {connecting ? "Requesting permission..." : "Enable Gmail sending"}
+            </button>
+          )}
           <p>
             {connected
-              ? "Reconnect to refresh Gmail access if the connection needs attention."
+              ? canSend
+                ? "Gmail import and sending permissions are enabled."
+                : "Gmail import is available. Enable sending permission separately when needed."
               : "BriefReady requests read-only access to your Gmail inbox."}
           </p>
         </div>

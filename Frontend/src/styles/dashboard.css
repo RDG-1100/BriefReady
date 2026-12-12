@@ -428,6 +428,78 @@
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
 }
 
+.clarification-email-modal {
+  max-width: 640px;
+  max-height: 90vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.clarification-email-modal .modal-header {
+  flex: 0 0 auto;
+}
+
+.clarification-email-form {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.clarification-email-fields {
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+.clarification-email-fields textarea {
+  min-height: 220px;
+  white-space: pre-wrap;
+}
+
+.clarification-email-note,
+.clarification-email-count,
+.field-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.clarification-email-count {
+  color: var(--color-text-secondary);
+}
+
+.clarification-gmail-status {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+
+.clarification-gmail-status p {
+  margin: 0 0 8px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.clarification-gmail-status .modal-error {
+  color: var(--accent-light);
+}
+
+.clarification-permission-message {
+  margin: 0 !important;
+}
+
+.clarification-email-form > .modal-footer {
+  flex: 0 0 auto;
+}
+
 .paste-email-modal .modal-header {
   padding: 18px 22px 16px;
 }

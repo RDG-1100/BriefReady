@@ -12,3 +12,8 @@ export const gmailMessageParamsSchema = z.object({
 export const gmailImportBodySchema = z.object({
   messageIds: z.array(z.string().trim().min(1)).min(1).max(20),
 });
+export const gmailSendBodySchema = z.object({
+  to: z.string(),
+  subject: z.string(),
+  body: z.string(),
+});

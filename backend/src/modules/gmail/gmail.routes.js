@@ -3,8 +3,13 @@ import { z } from "zod";
 import { requireUser } from "../../middlewares/auth.middleware.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
-import { gmailImportBodySchema } from "./gmail.schema.js";
-import { getStatus, importMessages, listMessages } from "./gmail.service.js";
+import { gmailImportBodySchema, gmailSendBodySchema } from "./gmail.schema.js";
+import {
+  getStatus,
+  importMessages,
+  listMessages,
+  sendMessage,
+} from "./gmail.service.js";
 
 const emptySchema = z.object({});
 const router = Router();
@@ -32,6 +37,15 @@ router.post(
     );
     const statusCode = result.summary.imported > 0 ? 201 : 200;
     res.status(statusCode).json(result);
+  }),
+);
+
+router.post(
+  "/send",
+  validate({ body: gmailSendBodySchema, params: emptySchema, query: emptySchema }),
+  asyncHandler(async (req, res) => {
+    const result = await sendMessage(req.user.clerkId, req.body);
+    res.json(result);
   }),
 );
 

@@ -472,6 +472,17 @@
   font-size: 14px;
 }
 
+.brief-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 @media (max-width: 900px) {
   .project-page-heading {
     align-items: flex-start;
