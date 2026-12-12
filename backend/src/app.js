@@ -17,14 +17,13 @@ import emailRoutes from "./modules/emails/emails.routes.js";
 const app = express();
 
 app.use(helmet());
-app.use(cors({
-  origin: [
-    'http://localhost:5173',
-    'https://briefready-neon-seven.vercel.app',
-    'chrome-extension://llihlodhbebpdfllhjpaidaconejojij',
-  ],
-  credentials: true,
-}))
+const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
+
+app.use(cors({ origin: allowedOrigins, credentials: true }))
+
 if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
 app.use("/api/v1/webhooks", webhookRoutes);
