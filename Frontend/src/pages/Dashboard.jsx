@@ -18,24 +18,36 @@ import ProjectsTable from "../components/dashboard/ProjectsTable";
 import AnalysisPendingPage from "./AnalysisPendingPage";
 import ProjectBriefPage from "./ProjectBriefPage";
 
-function resolveRoute(pathname) {
+export function resolveRoute(pathname) {
+  if (pathname === "/") return { type: "overview", projectId: null };
+
   const analysisMatch = pathname.match(/^\/analysis-pending(?:\/([^/]+))?\/?$/);
   if (analysisMatch) {
-    return {
-      type: "analysis-pending",
-      projectId: analysisMatch[1] ? decodeURIComponent(analysisMatch[1]) : null,
-    };
+    try {
+      return {
+        type: "analysis-pending",
+        projectId: analysisMatch[1]
+          ? decodeURIComponent(analysisMatch[1])
+          : null,
+      };
+    } catch {
+      return { type: "not-found", projectId: null };
+    }
   }
 
   const briefMatch = pathname.match(/^\/projects\/([^/]+)\/brief\/?$/);
   if (briefMatch) {
-    return {
-      type: "brief",
-      projectId: decodeURIComponent(briefMatch[1]),
-    };
+    try {
+      return {
+        type: "brief",
+        projectId: decodeURIComponent(briefMatch[1]),
+      };
+    } catch {
+      return { type: "not-found", projectId: null };
+    }
   }
 
-  return { type: "overview", projectId: null };
+  return { type: "not-found", projectId: null };
 }
 
 export default function Dashboard({ clerkEnabled = false }) {

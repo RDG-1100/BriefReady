@@ -1,0 +1,23 @@
+:root {
+  --briefready-toast-background: var(--surface-2);
+  --briefready-toast-text: var(--text);
+  --briefready-toast-border: rgba(99, 91, 219, 0.24);
+  --briefready-toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+}
+
+:root[data-theme="light"],
+[data-theme="light"] {
+  --briefready-toast-background: #ffffff;
+  --briefready-toast-text: #20243a;
+  --briefready-toast-border: rgba(99, 91, 219, 0.16);
+  --briefready-toast-shadow: 0 12px 30px rgba(32, 36, 58, 0.14);
+}
+
+.briefready-toast-container {
+  z-index: 11000 !important;
+}
+
+.briefready-toast-container > div {
+  top: 0 !important;
+  translate: 0 -50%;
+}

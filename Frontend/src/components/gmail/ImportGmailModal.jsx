@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { useGmail } from "../../hooks/useGmail";
 import { apiRequest } from "../../services/apiClient";
+import { toastNotifications } from "../../utils/toast";
 
 export default function ImportGmailModal({ onClose, onImported }) {
   const { getToken } = useAuth();
@@ -20,6 +21,7 @@ export default function ImportGmailModal({ onClose, onImported }) {
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState("");
   const [importFeedback, setImportFeedback] = useState(null);
+  const importingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -75,7 +77,8 @@ export default function ImportGmailModal({ onClose, onImported }) {
     setSelected(allSelected ? new Set() : new Set(sortedEmails.map((m) => m.id)));
 
   async function handleImport() {
-    if (importing || selected.size === 0) return;
+    if (importingRef.current || selected.size === 0) return;
+    importingRef.current = true;
     setImporting(true);
     setError("");
     setImportFeedback(null);
@@ -116,6 +119,13 @@ export default function ImportGmailModal({ onClose, onImported }) {
         }
       }
 
+      if (importedCount > 0) {
+        toastNotifications.emailsImported(importedCount);
+      }
+      if (failedCount > 0) {
+        toastNotifications.emailImportFailed(selected.size > 1);
+      }
+
       const emailById = new Map(emails.map((m) => [m.id, m]));
       const failureDetails = failedItems.map((item) => {
         const subject = emailById.get(item.messageId)?.subject || item.messageId;
@@ -138,7 +148,9 @@ export default function ImportGmailModal({ onClose, onImported }) {
       }
     } catch (importErr) {
       setError(importErr.message || "Failed to import selected emails.");
+      toastNotifications.emailImportFailed(selected.size > 1);
     } finally {
+      importingRef.current = false;
       setImporting(false);
     }
   }

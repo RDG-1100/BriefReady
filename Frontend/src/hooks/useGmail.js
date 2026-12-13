@@ -1,9 +1,54 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth, useUser } from "@clerk/react";
 import { apiRequest } from "../services/apiClient";
+import { toastNotifications } from "../utils/toast";
 
 const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send";
+const GMAIL_CONNECTION_INTENT_KEY = "briefready:gmail-connection-intent";
+let pendingConnectionIntent = 0;
+
+function rememberConnectionIntent() {
+  pendingConnectionIntent = Date.now();
+  try {
+    window.sessionStorage.setItem(
+      GMAIL_CONNECTION_INTENT_KEY,
+      String(pendingConnectionIntent),
+    );
+  } catch {
+    // Keep the intent in memory when session storage is unavailable.
+  }
+}
+
+function takeConnectionIntent(requestStartedAt) {
+  let intent = pendingConnectionIntent;
+  try {
+    const storedIntent = Number(
+      window.sessionStorage.getItem(GMAIL_CONNECTION_INTENT_KEY),
+    );
+    if (Number.isFinite(storedIntent)) intent = Math.max(intent, storedIntent);
+  } catch {
+    // The in-memory intent still covers same-page connection attempts.
+  }
+  if (!intent || requestStartedAt <= intent) return false;
+
+  pendingConnectionIntent = 0;
+  try {
+    window.sessionStorage.removeItem(GMAIL_CONNECTION_INTENT_KEY);
+  } catch {
+    // The in-memory intent has already been consumed.
+  }
+  return true;
+}
+
+function clearConnectionIntent() {
+  pendingConnectionIntent = 0;
+  try {
+    window.sessionStorage.removeItem(GMAIL_CONNECTION_INTENT_KEY);
+  } catch {
+    // No persistent intent remains when storage is unavailable.
+  }
+}
 
 async function requestGoogleScopes(user, additionalScopes) {
   if (!user) throw new Error("Your account is not available.");
@@ -37,6 +82,7 @@ export function useGmail() {
   const [connectionError, setConnectionError] = useState("");
 
   const refresh = useCallback(async () => {
+    const requestStartedAt = Date.now();
     setLoading(true);
     setError("");
     setStatusMessage("");
@@ -50,7 +96,17 @@ export function useGmail() {
       setCanSend(data.canSend === true);
       setAccountEmail(data.connected ? data.emailAddress || "" : "");
       setStatusMessage(data.connected ? "" : data.message || "");
+      if (takeConnectionIntent(requestStartedAt)) {
+        if (data.connected) {
+          toastNotifications.gmailConnected();
+        } else {
+          toastNotifications.gmailConnectionFailed();
+        }
+      }
     } catch (requestError) {
+      if (takeConnectionIntent(requestStartedAt)) {
+        toastNotifications.gmailConnectionFailed();
+      }
       setConnected(false);
       setCanSend(false);
       setAccountEmail("");
@@ -71,10 +127,13 @@ export function useGmail() {
   const connect = useCallback(async () => {
     setConnecting(true);
     setConnectionError("");
+    rememberConnectionIntent();
     try {
       await requestGoogleScopes(user, [GMAIL_SCOPE]);
     } catch (connectionError) {
+      clearConnectionIntent();
       setConnectionError(connectionError.message || "Unable to connect Gmail.");
+      toastNotifications.gmailConnectionFailed();
       setConnecting(false);
     }
   }, [user]);

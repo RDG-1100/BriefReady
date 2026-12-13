@@ -3,6 +3,7 @@ import { useAuth } from "@clerk/react";
 import WorkingCharacter from "../components/WorkingCharacter";
 import { PROJECT_STATUSES } from "../data/projectConstants";
 import { formatProjectDate, projectService } from "../services/projectService";
+import { toastNotifications } from "../utils/toast";
 
 const FILTERS = [
   { label: "Total Projects", value: "all" },
@@ -157,6 +158,7 @@ export default function AnalysisPendingPage({
       }
 
       setSuccessMessage("Brief saved successfully. It is ready to view.");
+      toastNotifications.analysisCompleted();
       setActiveFilter("all");
       setSelectedId(projectId);
       await onAnalysisCompleted?.();
@@ -186,6 +188,7 @@ export default function AnalysisPendingPage({
         } catch (error) {
           if (isCurrentRun()) {
             setAiError(error.message || "Unable to complete the analysis.");
+            toastNotifications.analysisFailed();
             finishRun();
           }
         }
@@ -220,6 +223,7 @@ export default function AnalysisPendingPage({
     } catch (error) {
       if (isCurrentRun()) {
         setAiError(error?.message || "Failed to start AI analysis.");
+        toastNotifications.analysisFailed();
         finishRun();
       }
     }

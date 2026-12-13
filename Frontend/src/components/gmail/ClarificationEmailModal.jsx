@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { useGmail } from "../../hooks/useGmail";
 import { projectService } from "../../services/projectService";
+import { toastNotifications } from "../../utils/toast";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -164,13 +165,17 @@ export default function ClarificationEmailModal({
       sent = true;
     } catch (requestError) {
       setSendError(requestError.message || "Unable to send the clarification email.");
+      toastNotifications.clarificationEmailFailed();
     } finally {
       sendingRef.current = false;
       setSending(false);
       onSendingChange(false);
     }
 
-    if (sent && mountedRef.current) onSent();
+    if (sent && mountedRef.current) {
+      toastNotifications.clarificationEmailSent();
+      onSent();
+    }
   }
 
   function getValidationHint() {
