@@ -1,0 +1,21 @@
+BriefReady Extension - Installation Guide
+
+INSTALL
+1. Unzip the downloaded file into a folder. Keep this folder.
+2. Open Chrome and go to chrome://extensions
+3. Turn on "Developer mode" (top right).
+4. Click "Load unpacked" and select the unzipped folder
+   (the one containing manifest.json).
+5. Pin BriefReady from the puzzle icon in the toolbar.
+
+SIGN IN
+- Open the BriefReady side panel and sign in or sign up with email.
+- Google users: sign in at https://www.briefready.site,
+  then close and reopen the panel.
+
+USE
+1. Open a client email in Gmail (refresh the tab after installing).
+2. Highlight the requirement text.
+3. Right-click and choose the BriefReady option.
+4. Read the report in the side panel.
+5. Click "Open full report" to see it on the website.

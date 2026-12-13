@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/chrome-extension'
+import { SignIn, SignUp, useAuth } from '@clerk/chrome-extension'
 import { useEffect, useState } from 'react'
 import './App.css'
 
@@ -19,6 +19,7 @@ export default function App() {
   const { isLoaded, isSignedIn, getToken } = useAuth()
   const [status, setStatus] = useState('Select text, then right-click.')
   const [report, setReport] = useState<Report | null>(null)
+  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn')
 
   useEffect(() => {
     if (!isSignedIn) return
@@ -71,12 +72,36 @@ export default function App() {
       </header>
 
       <main>
-        {!isLoaded || !isSignedIn || status ? (
+        {!isLoaded || (isSignedIn && status) ? (
           <div className="notice" role="status">
             {loading && <div className="spinner" />}
-            {!isLoaded ? 'Loading...' : !isSignedIn ? 'Sign in on BriefReady, then reopen this panel.' : status}
+            {!isLoaded ? 'Loading...' : status}
           </div>
         ) : null}
+
+        {isLoaded && !isSignedIn && (
+          <div className="auth">
+            {mode === 'signIn' ? (
+              <SignIn
+                fallbackRedirectUrl={window.location.href}
+                appearance={{ elements: { footerAction: { display: 'none' } } }}
+              />
+            ) : (
+              <SignUp
+                fallbackRedirectUrl={window.location.href}
+                appearance={{ elements: { footerAction: { display: 'none' } } }}
+              />
+            )}
+
+            <button type="button" onClick={() => setMode(mode === 'signIn' ? 'signUp' : 'signIn')}>
+              {mode === 'signIn' ? 'New here? Sign up' : 'Have an account? Sign in'}
+            </button>
+
+            <a href={import.meta.env.VITE_APP_URL} target="_blank" rel="noreferrer">
+              Using Google? Sign in on the website
+            </a>
+          </div>
+        )}
 
         {isSignedIn && report && (
           <>
