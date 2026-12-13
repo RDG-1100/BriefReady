@@ -287,6 +287,10 @@ export default function LandingPage() {
               and prepare clearer responses before starting work.
             </p>
             <div className="hero-actions">
+              {/* Extesion download */}
+              <a className="hero-secondary-link" href="/briefready-extension.zip" download>
+                Download extension
+              </a>
               <GetStartedButton />
               <a className="hero-secondary-link" href="#how-it-works">
                 See How It Works <ArrowDownRight size={16} />
