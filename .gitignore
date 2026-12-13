@@ -17,3 +17,4 @@ frontend/build/
 !.env.*.example
 
 .vercel
+.env*
