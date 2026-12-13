@@ -9,7 +9,7 @@ export const generalLimiter = rateLimit({
 
 export const aiLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 10,
+  limit: 50,
   keyGenerator: (req) => req.user?.id ?? ipKeyGenerator(req.ip),
   standardHeaders: true,
   legacyHeaders: false,
