@@ -54,17 +54,36 @@ Judges can also test the core AI analysis workflow without connecting Gmail.
 
 This option allows judges to evaluate the requirement-analysis and brief-generation capabilities using their own test email content.
 
-## 5. Why Is Gmail Access Currently Limited?
+---
 
-Our Google OAuth application is currently in **Testing Mode**.
+# BriefReady Extension – Installation Guide
 
-As a result, direct Gmail access is restricted to authorised test users added through Google Cloud Console.
+**Note:** The BriefReady Chrome Extension is currently distributed as a downloadable ZIP file and is not yet published on the Chrome Web Store. Judges and evaluators can download it using the **Download Extension** button on the BriefReady landing page and install it manually through Chrome Developer Mode.
 
-We have added the demo account to the authorised test-user list so judges can experience the Gmail import functionality during evaluation.
+### INSTALL
 
-We are working towards completing Google's OAuth production verification. Once approved, Gmail integration can be made available to all eligible users instead of being restricted to authorised test users.
+1. Unzip the downloaded file into a folder. Keep this folder.
+2. Open Chrome and go to `chrome://extensions`.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
+5. Pin BriefReady from the puzzle icon in the toolbar.
 
-## 6. Thank You
+### SIGN IN
+
+- Open the BriefReady side panel and sign in or sign up with email.
+- **Google users:** Sign in at https://www.briefready.site, then close and reopen the panel.
+
+### USE
+
+1. Open a client email in Gmail (refresh the tab after installing).
+2. Highlight the requirement text.
+3. Right-click and choose the BriefReady option.
+4. Read the report in the side panel.
+5. Click **Open full report** to see it on the website.
+
+---
+
+## 5. Thank You
 
 Thank you for taking the time to explore BriefReady.
 
