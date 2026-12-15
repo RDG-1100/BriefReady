@@ -260,6 +260,13 @@ export default function LandingPage() {
               <a href="#contact" onClick={handleOpenContact}>Contact</a>
             </nav>
             <div className="landing-nav-actions">
+              <a
+                className="landing-extension-link"
+                href="/briefready-extension.zip"
+                download
+              >
+                Download extension
+              </a>
               <button
                 className="landing-demo-link"
                 type="button"
@@ -288,9 +295,7 @@ export default function LandingPage() {
             </p>
             <div className="hero-actions">
               {/* Extesion download */}
-              <a className="hero-secondary-link" href="/briefready-extension.zip" download>
-                Download extension
-              </a>
+              
               <GetStartedButton />
               <a className="hero-secondary-link" href="#how-it-works">
                 See How It Works <ArrowDownRight size={16} />
