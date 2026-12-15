@@ -1,7 +1,20 @@
+
 import { GoogleGenAI, Type } from "@google/genai";
 import { ApiError } from "../../utils/ApiError.js";
 
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// Create separate Gemini clients for the configured API keys.
+function getGeminiClients() {
+  const keys = [
+    process.env.GEMINI_API_KEY,
+    process.env.GEMINI_BACKUP_API_KEY,
+  ].filter(Boolean);
+
+  const uniqueKeys = [...new Set(keys)];
+
+  return uniqueKeys.map((apiKey) => ({
+    client: new GoogleGenAI({ apiKey }),
+  }));
+}
 
 const geminiOutputSchema = {
   type: Type.OBJECT,
@@ -82,7 +95,7 @@ const clarificationEmailOutputSchema = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Primary model first, then the optional fallback (skipped if not set in .env)
+// Primary model first, then the optional fallback model.
 function getModels() {
   return [
     process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
@@ -90,34 +103,117 @@ function getModels() {
   ].filter(Boolean);
 }
 
-// Retries on 503/429, skips retired models (404), then tries the next model
+// Generate content with API-key and model fallback.
 async function generateWithFallback(
   buildRequest,
-  generateContent = (request) => ai.models.generateContent(request),
+  generateContent,
 ) {
+  const clients = getGeminiClients();
   const models = getModels();
-  let lastError;
 
-  for (const model of models) {
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const response = await generateContent(buildRequest(model));
-        return { response, modelUsed: model };
-      } catch (err) {
-        lastError = err;
-        const status = err.status || err.code;
-        console.log(`Model ${model} failed (attempt ${attempt + 1}): ${status}`);
-
-        if (status === 404) break; // model retired, skip to the next model
-        if (status !== 503 && status !== 429) throw err; // not retryable
-        await sleep(1000 * 2 ** attempt); // 1s, 2s, 4s
-      }
-    }
+  if (!clients.length) {
+    throw new Error("No Gemini API key is configured.");
   }
 
-  const busy = new Error("The AI service is busy right now. Please try again in a minute.");
-  busy.cause = lastError;
-  throw busy;
+  if (!models.length) {
+    throw new Error("No Gemini model is configured.");
+  }
+
+  let lastError;
+  let hadTransientFailure = false;
+
+  for (let keyIndex = 0; keyIndex < clients.length; keyIndex++) {
+    const { client } = clients[keyIndex];
+
+    const keyLabel = keyIndex === 0 ? "primary" : "backup";
+    let switchKey = false;
+
+    for (const model of models) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const request = buildRequest(model);
+
+          const response = generateContent
+            ? await generateContent(request, client)
+            : await client.models.generateContent(request);
+
+          return {
+            response,
+            modelUsed: model,
+          };
+        } catch (err) {
+          lastError = err;
+
+          const status = Number(
+            err?.status ??
+            err?.response?.status ??
+            err?.code
+          );
+
+          const errorMessage = [
+            err?.message,
+            err?.code,
+          ].filter(Boolean).join(" ").toUpperCase();
+
+          const invalidKey =
+            status === 401 ||
+            status === 403 ||
+            errorMessage.includes("API_KEY_INVALID") ||
+            errorMessage.includes("API KEY NOT VALID") ||
+            errorMessage.includes("INVALID API KEY");
+
+          console.warn(
+            `Gemini ${keyLabel} key failed. Model: ${model}, attempt: ${attempt + 1}, status: ${status || "unknown"}`
+          );
+
+          // Invalid credentials or access: immediately try the next key.
+          if (invalidKey) {
+            console.warn(
+              `Switching from Gemini ${keyLabel} key to the next configured key.`
+            );
+            switchKey = true;
+            break;
+          }
+
+          // Model unavailable: try the next configured model.
+          if (status === 404) {
+            break;
+          }
+
+          // Temporary service or quota failure: retry with backoff.
+          if (status === 429 || status === 503) {
+            hadTransientFailure = true;
+
+            if (attempt < 2) {
+              await sleep(1000 * 2 ** attempt);
+            }
+
+            continue;
+          }
+
+          // Do not switch keys for unrelated request errors.
+          throw err;
+        }
+      }
+
+      if (switchKey) {
+        break;
+      }
+    }
+
+    // Continue with the next API key if available.
+  }
+
+  // All configured keys/models exhausted.
+  if (hadTransientFailure) {
+    const busy = new Error(
+      "The AI service is busy right now. Please try again in a minute."
+    );
+    busy.cause = lastError;
+    throw busy;
+  }
+
+  throw lastError || new Error("Gemini generation failed.");
 }
 
 export async function generateClarificationEmail({
@@ -129,19 +225,23 @@ export async function generateClarificationEmail({
   const confirmedRequirements = requirements
     .filter((requirement) => requirement.type === "CONFIRMED")
     .map((requirement) => requirement.text);
+
   const requirementsWithClosedQuestions = new Set(
     questions
       .filter(
         (question) =>
-          question.status === "ASKED" || question.status === "ANSWERED",
+          question.status === "ASKED" ||
+          question.status === "ANSWERED",
       )
       .map((question) => question.requirementId)
       .filter(Boolean),
   );
+
   const clarificationRequirements = requirements
     .filter(
       (requirement) =>
-        (requirement.type === "UNCLEAR" || requirement.type === "MISSING") &&
+        (requirement.type === "UNCLEAR" ||
+          requirement.type === "MISSING") &&
         !requirementsWithClosedQuestions.has(requirement.id),
     )
     .map((requirement) => ({
@@ -149,9 +249,14 @@ export async function generateClarificationEmail({
       text: requirement.text,
       reason: requirement.reason,
     }));
+
   const requirementsById = new Map(
-    requirements.map((requirement) => [requirement.id, requirement]),
+    requirements.map((requirement) => [
+      requirement.id,
+      requirement,
+    ]),
   );
+
   const pendingQuestions = questions
     .filter((question) => question.status === "PENDING")
     .map((question) => ({
@@ -160,8 +265,14 @@ export async function generateClarificationEmail({
         requirementsById.get(question.requirementId)?.text ?? null,
     }));
 
-  if (!clarificationRequirements.length && !pendingQuestions.length) {
-    throw new ApiError(409, "No new clarification email is needed");
+  if (
+    !clarificationRequirements.length &&
+    !pendingQuestions.length
+  ) {
+    throw new ApiError(
+      409,
+      "No new clarification email is needed"
+    );
   }
 
   const input = {
@@ -174,6 +285,7 @@ export async function generateClarificationEmail({
     clarificationRequirements,
     pendingQuestions,
   };
+
   const systemInstruction = `
 You are an expert client communication assistant for freelancers.
 Write a professional, formal, natural and concise plain-text clarification
@@ -231,6 +343,7 @@ Return only the requested subject and body as JSON matching the response schema.
 `;
 
   let response;
+
   try {
     ({ response } = await generateWithFallback(
       (model) => ({
@@ -246,16 +359,23 @@ Return only the requested subject and body as JSON matching the response schema.
       generateContent,
     ));
   } catch (error) {
-    const apiError = new ApiError(502, "Unable to generate a clarification email");
+    const apiError = new ApiError(
+      502,
+      "Unable to generate a clarification email"
+    );
     apiError.cause = error;
     throw apiError;
   }
 
   let parsed;
+
   try {
     parsed = JSON.parse(response.text);
   } catch {
-    throw new ApiError(502, "The AI service returned an invalid clarification email");
+    throw new ApiError(
+      502,
+      "The AI service returned an invalid clarification email"
+    );
   }
 
   if (
@@ -264,7 +384,10 @@ Return only the requested subject and body as JSON matching the response schema.
     !parsed.subject.trim() ||
     !parsed.body.trim()
   ) {
-    throw new ApiError(502, "The AI service returned an invalid clarification email");
+    throw new ApiError(
+      502,
+      "The AI service returned an invalid clarification email"
+    );
   }
 
   return {
@@ -275,6 +398,7 @@ Return only the requested subject and body as JSON matching the response schema.
 
 export const aiService = {
   generateClarificationEmail,
+
   async analyze(sources) {
     const formattedSources = sources
       .map(
@@ -298,67 +422,80 @@ STRICT RULES:
 5. Generate practical, non-technical client clarification questions linked to the relevant requirement index.
 `;
 
-    const { response, modelUsed } = await generateWithFallback((model) => ({
-      model,
-      contents: `Analyze the following project sources:\n\n${formattedSources}`,
-      config: {
-        systemInstruction,
-        responseMimeType: "application/json",
-        responseSchema: geminiOutputSchema,
-        temperature: 0.2,
-      },
-    }));
+    const { response, modelUsed } = await generateWithFallback(
+      (model) => ({
+        model,
+        contents: `Analyze the following project sources:\n\n${formattedSources}`,
+        config: {
+          systemInstruction,
+          responseMimeType: "application/json",
+          responseSchema: geminiOutputSchema,
+          temperature: 0.2,
+        },
+      })
+    );
 
     const parsed = JSON.parse(response.text);
 
-    // Map requirements to exact analysisResultSchema format & compute accurate offsets
-    const requirements = (parsed.requirements || []).map((req, index) => {
-      let startOffset = null;
-      let endOffset = null;
-      let validQuote = req.sourceQuote || null;
+    // Map requirements to exact analysisResultSchema format & compute accurate offsets.
+    const requirements = (parsed.requirements || []).map(
+      (req, index) => {
+        let startOffset = null;
+        let endOffset = null;
+        let validQuote = req.sourceQuote || null;
 
-      if (req.sourceId && validQuote) {
-        const matchedSource = sources.find((s) => s.id === req.sourceId);
-        if (matchedSource && typeof matchedSource.body === "string") {
-          const idx = matchedSource.body.indexOf(validQuote);
-          if (idx !== -1) {
-            startOffset = idx;
-            endOffset = idx + validQuote.length;
-          } else {
-            validQuote = null;
+        if (req.sourceId && validQuote) {
+          const matchedSource = sources.find(
+            (s) => s.id === req.sourceId
+          );
+
+          if (
+            matchedSource &&
+            typeof matchedSource.body === "string"
+          ) {
+            const idx = matchedSource.body.indexOf(validQuote);
+
+            if (idx !== -1) {
+              startOffset = idx;
+              endOffset = idx + validQuote.length;
+            } else {
+              validQuote = null;
+            }
           }
         }
+
+        return {
+          sourceId: req.sourceId || null,
+          type: req.type,
+          text: req.text,
+          reason: req.reason || null,
+          sourceQuote: validQuote,
+          startOffset,
+          endOffset,
+          position: index,
+        };
       }
+    );
 
-      return {
-        sourceId: req.sourceId || null,
-        type: req.type,
-        text: req.text,
-        reason: req.reason || null,
-        sourceQuote: validQuote,
-        startOffset,
-        endOffset,
-        position: index,
-      };
-    });
+    // Map questions to exact analysisResultSchema format.
+    const questions = (parsed.questions || []).map(
+      (q, index) => {
+        const validIndex =
+          typeof q.requirementIndex === "number" &&
+          q.requirementIndex >= 0 &&
+          q.requirementIndex < requirements.length
+            ? q.requirementIndex
+            : null;
 
-    // Map questions to exact analysisResultSchema format
-    const questions = (parsed.questions || []).map((q, index) => {
-      const validIndex =
-        typeof q.requirementIndex === "number" &&
-        q.requirementIndex >= 0 &&
-        q.requirementIndex < requirements.length
-          ? q.requirementIndex
-          : null;
-
-      return {
-        requirementIndex: validIndex,
-        text: q.text,
-        status: "PENDING",
-        answer: null,
-        position: index,
-      };
-    });
+        return {
+          requirementIndex: validIndex,
+          text: q.text,
+          status: "PENDING",
+          answer: null,
+          position: index,
+        };
+      }
+    );
 
     return {
       summary: parsed.summary || "Analysis completed.",
