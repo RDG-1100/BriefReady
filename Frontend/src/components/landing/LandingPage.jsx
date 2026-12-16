@@ -391,9 +391,9 @@ export default function LandingPage() {
               details, and prepare clearer responses before starting work.
             </p>
 
-            <div className="hero-actions">
+            <div className="hero-actions hero-actions-inline">
               <a
-                className="landing-cta-button landing-extension-button"
+                className="landing-cta-button landing-extension-button hero-action-button"
                 href="/briefready-extension.zip"
                 download
               >
@@ -401,10 +401,13 @@ export default function LandingPage() {
                 <ArrowRight size={16} aria-hidden="true" />
               </a>
 
-              <GetStartedButton />
+              <GetStartedButton className="hero-action-button" />
 
-              <a className="hero-secondary-link" href="#how-it-works">
-                See How It Works <ArrowDownRight size={16} />
+              <a
+                className="landing-cta-button hero-action-button hero-how-it-works-button"
+                href="#how-it-works"
+              >
+                See How It Works <ArrowDownRight size={16} aria-hidden="true" />
               </a>
             </div>
 
