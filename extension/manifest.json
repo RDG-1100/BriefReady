@@ -3,6 +3,12 @@
   "name": "BriefReady",
   "version": "0.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1qbeux5QB5EGp35ZoszCbZX6g1heGknxLbo8RKA3w8wfI0aZ3p+/vNno8caECYx/W7GUjdgiw4K9d9O7uyMSHhj0OwlcrFFT44Moakpf4ZvxaqDIHx2IcWNXdrBOWWauCAa1liJjvdYgrVAbiRM4b8o7jG8OfhynDI7lQ5orIzNs7b6vSBG81/doxv5Mf8mfqwmjXOjO5Squx5rozBrBEI2MQ2jJ3PL+oQeO3CbzHxAaeh7K1nlkjTcgN1dcsNHhRncZecMWjyQJoI1g+K8VmFpxqQcmZYnIK/g6qQeSsstY2suwhSjSjzoLzAnj7vfkh/oQne/duFeB68muakOe0QIDAQAB",
+  "icons": {
+    "16": "logo/logo16.png",
+    "32": "logo/logo32.png",
+    "48": "logo/logo48.png",
+    "128": "logo/logo128.png"
+  },
   "permissions": ["contextMenus", "sidePanel", "storage", "activeTab", "cookies"],
   "host_permissions": [
     "https://www.briefready.site/*",
@@ -10,7 +16,13 @@
     "https://tough-pug-202.clerk.accounts.dev/*",
     "https://briefready-production-7359044c.up.railway.app/*"
   ],
-  "action": { "default_title": "BriefReady" },
+  "action": {
+    "default_title": "BriefReady",
+    "default_icon": {
+      "16": "logo/logo16.png",
+      "32": "logo/logo32.png"
+    }
+  },
   "side_panel": { "default_path": "index.html" },
   "background": { "service_worker": "src/background.ts", "type": "module" }
 }
