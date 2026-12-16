@@ -46,6 +46,58 @@
   padding-top: 12px;
   padding-bottom: 8px;
 }
+/* Hero action buttons: keep all three CTAs aligned and use the site's accent. */
+.landing-hero .hero-actions.hero-actions-inline {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.landing-hero .hero-actions-inline .hero-action-button {
+  display: inline-flex;
+  min-height: 40px;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    transform 200ms ease;
+}
+
+.landing-hero .hero-actions-inline .hero-action-button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: 0 4px 14px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.landing-hero .hero-actions-inline .hero-action-button:active {
+  transform: translateY(0);
+}
+
+.landing-hero .hero-actions-inline .hero-action-button svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
 
 /* Download Extension inside the main navbar */
 
@@ -1736,4 +1788,40 @@
 
 .contact-member-row a:hover {
   text-decoration: underline;
+}
+
+/* Keep the three hero actions on one line at every viewport width. */
+@media (max-width: 760px) {
+  .landing-hero .hero-actions.hero-actions-inline {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .landing-hero .hero-actions-inline .hero-action-button {
+    min-height: 38px;
+    padding-right: 11px;
+    padding-left: 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .landing-hero .hero-actions.hero-actions-inline {
+    gap: 6px;
+  }
+
+  .landing-hero .hero-actions-inline .hero-action-button {
+    min-height: 36px;
+    gap: 5px;
+    padding-right: 8px;
+    padding-left: 8px;
+    font-size: 11px;
+  }
+
+  .landing-hero .hero-actions-inline .hero-action-button svg {
+    width: 12px;
+    height: 12px;
+  }
 }
