@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   ArrowDownRight,
@@ -114,7 +115,10 @@ function Brand() {
 function GetStartedButton({ className = "" }) {
   return (
     <SignUpButton mode="modal">
-      <button className={`landing-cta-button${className ? ` ${className}` : ""}`} type="button">
+      <button
+        className={`landing-cta-button${className ? ` ${className}` : ""}`}
+        type="button"
+      >
         Get Started <ArrowRight size={16} aria-hidden="true" />
       </button>
     </SignUpButton>
@@ -123,33 +127,49 @@ function GetStartedButton({ className = "" }) {
 
 function HeroAnalysisPreview() {
   return (
-    <div className="hero-product-wrap" aria-label="Example project analysis preview">
+    <div
+      className="hero-product-wrap"
+      aria-label="Example project analysis preview"
+    >
       <div className="hero-preview-caption">
         <span className="preview-live-dot" />
         Example project analysis
       </div>
+
       <article className="hero-analysis-card">
         <header className="preview-window-bar">
-          <div className="window-dots" aria-hidden="true"><i /><i /><i /></div>
+          <div className="window-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </div>
           <span>briefready / project analysis</span>
           <span className="preview-tag">EXAMPLE</span>
         </header>
+
         <div className="hero-preview-content">
           <section className="request-panel">
-            <div className="preview-section-label"><Mail size={14} /> CLIENT REQUEST</div>
+            <div className="preview-section-label">
+              <Mail size={14} /> CLIENT REQUEST
+            </div>
             <h2>Website refresh and launch</h2>
-            <p className="request-sender">From Jordan Lee <span>· Northstar Studio</span></p>
+            <p className="request-sender">
+              From Jordan Lee <span>· Northstar Studio</span>
+            </p>
             <p className="request-excerpt">
               “We’re looking for a refreshed site that explains our new service
               and gives prospective clients a clear way to get in touch…”
             </p>
             <div className="request-footer">
-              <span>Imported from Gmail</span><span>Project source · 1 email</span>
+              <span>Imported from Gmail</span>
+              <span>Project source · 1 email</span>
             </div>
           </section>
 
           <section className="analysis-panel">
-            <div className="preview-section-label"><Sparkles size={14} /> PROJECT OVERVIEW</div>
+            <div className="preview-section-label">
+              <Sparkles size={14} /> PROJECT OVERVIEW
+            </div>
             <p className="overview-copy">
               Refresh Northstar Studio’s website to present its new service and
               guide prospective clients toward an enquiry.
@@ -164,61 +184,122 @@ function HeroAnalysisPreview() {
               <li><span /> Budget or project range</li>
             </ul>
             <div className="analysis-footer">
-              <span className="status-indicator" /> Analysis ready for review
+              <span className="status-indicator" />
+              Analysis ready for review
               <ArrowDownRight size={15} />
             </div>
           </section>
         </div>
       </article>
-      <div className="preview-index"><span>01</span> FROM INBOX TO CLEAR NEXT STEPS</div>
+
+      <div className="preview-index">
+        <span>01</span> FROM INBOX TO CLEAR NEXT STEPS
+      </div>
     </div>
   );
 }
 
 function DashboardPreview() {
   const projects = [
-    { name: "Website refresh", client: "Northstar Studio", status: "Needs clarification", type: "attention" },
-    { name: "Brand identity", client: "Form & Field", status: "Ready for brief", type: "ready" },
-    { name: "Product launch page", client: "Juniper Works", status: "Not analysed", type: "draft" },
+    {
+      name: "Website refresh",
+      client: "Northstar Studio",
+      status: "Needs clarification",
+      type: "attention",
+    },
+    {
+      name: "Brand identity",
+      client: "Form & Field",
+      status: "Ready for brief",
+      type: "ready",
+    },
+    {
+      name: "Product launch page",
+      client: "Juniper Works",
+      status: "Not analysed",
+      type: "draft",
+    },
   ];
 
   return (
-    <div className="dashboard-preview" aria-label="Illustrative BriefReady dashboard">
+    <div
+      className="dashboard-preview"
+      aria-label="Illustrative BriefReady dashboard"
+    >
       <div className="dashboard-preview-topbar">
         <Brand />
-        <div className="preview-search">⌕ <span>Search projects or clients...</span></div>
-        <span className="preview-import-button"><Mail size={13} /> Import from Gmail</span>
+        <div className="preview-search">
+          ⌕ <span>Search projects or clients...</span>
+        </div>
+        <span className="preview-import-button">
+          <Mail size={13} /> Import from Gmail
+        </span>
         <span className="preview-avatar">JL</span>
       </div>
+
       <div className="dashboard-preview-body">
         <div className="preview-greeting-row">
-          <div><p>Good morning</p><span>Here’s an overview of your client requests.</span></div>
+          <div>
+            <p>Good morning</p>
+            <span>Here’s an overview of your client requests.</span>
+          </div>
           <span className="sample-label">ILLUSTRATIVE EXAMPLE</span>
         </div>
+
         <div className="preview-stat-grid">
-          <div><span>Total projects</span><strong>08</strong><small>Across active requests</small></div>
-          <div><span>Needs attention</span><strong>03</strong><small>Clarification needed</small></div>
-          <div><span>Ready for brief</span><strong>02</strong><small>Analysis reviewed</small></div>
+          <div>
+            <span>Total projects</span>
+            <strong>08</strong>
+            <small>Across active requests</small>
+          </div>
+          <div>
+            <span>Needs attention</span>
+            <strong>03</strong>
+            <small>Clarification needed</small>
+          </div>
+          <div>
+            <span>Ready for brief</span>
+            <strong>02</strong>
+            <small>Analysis reviewed</small>
+          </div>
         </div>
+
         <div className="preview-projects">
-          <div className="preview-projects-heading"><strong>All projects</strong><span>All  Not analysed  Ready for brief</span></div>
+          <div className="preview-projects-heading">
+            <strong>All projects</strong>
+            <span>All&nbsp; Not analysed&nbsp; Ready for brief</span>
+          </div>
+
           <div className="preview-table">
-            <div className="preview-table-head"><span>PROJECT</span><span>CLIENT</span><span>ANALYSIS STATUS</span></div>
+            <div className="preview-table-head">
+              <span>PROJECT</span>
+              <span>CLIENT</span>
+              <span>ANALYSIS STATUS</span>
+            </div>
+
             {projects.map((project) => (
               <div className="preview-table-row" key={project.name}>
                 <strong>{project.name}</strong>
                 <span>{project.client}</span>
-                <span className={`preview-status ${project.type}`}>{project.status}</span>
+                <span className={`preview-status ${project.type}`}>
+                  {project.status}
+                </span>
               </div>
             ))}
           </div>
         </div>
+
         <div className="preview-insight">
-          <div className="preview-insight-icon"><ListChecks size={17} /></div>
+          <div className="preview-insight-icon">
+            <ListChecks size={17} />
+          </div>
           <div>
             <span>PRIORITY PROJECT · NORTHSTAR STUDIO</span>
             <strong>Website refresh</strong>
-            <p>Overview prepared. Confirm launch timing, page scope and budget with the client.</p>
+            <p>
+              Overview prepared. Confirm launch timing, page scope and budget
+              with the client.
+            </p>
           </div>
           <span className="preview-insight-count">3 open details</span>
         </div>
@@ -235,11 +316,16 @@ export default function LandingPage() {
     if (!showDemoModal) return undefined;
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") setShowDemoModal(false);
+      if (event.key === "Escape") {
+        setShowDemoModal(false);
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [showDemoModal]);
 
   const handleOpenContact = (e) => {
@@ -250,23 +336,21 @@ export default function LandingPage() {
   return (
     <main className="landing-page" id="top">
       <ParticleBackground />
+
       <div className="landing-content">
         <header className="landing-nav">
           <div className="landing-nav-inner">
             <Brand />
+
             <nav className="landing-nav-links" aria-label="Main navigation">
               <a href="#product">Product</a>
               <a href="#how-it-works">How It Works</a>
-              <a href="#contact" onClick={handleOpenContact}>Contact</a>
-            </nav>
-            <div className="landing-nav-actions">
-              <a
-                className="landing-extension-link"
-                href="/briefready-extension.zip"
-                download
-              >
-                Download extension
+              <a href="#contact" onClick={handleOpenContact}>
+                Contact
               </a>
+            </nav>
+
+            <div className="landing-nav-actions">
               <button
                 className="landing-demo-link"
                 type="button"
@@ -276,51 +360,95 @@ export default function LandingPage() {
               >
                 Try Demo
               </button>
+
               <SignInButton mode="modal">
-                <button className="landing-signin" type="button">Sign in</button>
+                <button className="landing-signin" type="button">
+                  Sign in
+                </button>
               </SignInButton>
+
               <GetStartedButton className="landing-cta-small" />
             </div>
           </div>
         </header>
 
-        <section className="landing-hero landing-container" aria-labelledby="landing-title">
+        <section
+          className="landing-hero landing-container"
+          aria-labelledby="landing-title"
+        >
           <div className="hero-copy">
-            <p className="landing-eyebrow"><span /> A smarter way to manage client requests</p>
-            <h1 id="landing-title">Turn client requests into <em>clear project briefs.</em></h1>
+            <p className="landing-eyebrow">
+              <span /> A smarter way to manage client requests
+            </p>
+
+            <h1 id="landing-title">
+              Turn client requests into <em>clear project briefs.</em>
+            </h1>
+
             <p className="hero-description">
               BriefReady helps freelancers understand what clients really need.
-              Import project requests from Gmail, let AI identify missing details,
-              and prepare clearer responses before starting work.
+              Import project requests from Gmail, let AI identify missing
+              details, and prepare clearer responses before starting work.
             </p>
+
             <div className="hero-actions">
-              {/* Extesion download */}
-              
+              <a
+                className="landing-cta-button landing-extension-button"
+                href="/briefready-extension.zip"
+                download
+              >
+                Download Extension
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+
               <GetStartedButton />
+
               <a className="hero-secondary-link" href="#how-it-works">
                 See How It Works <ArrowDownRight size={16} />
               </a>
             </div>
+
             <div className="hero-proofline">
-              <Check size={15} /> You choose what to import. You decide what to do next.
+              <Check size={15} />
+              You choose what to import. You decide what to do next.
             </div>
           </div>
+
           <HeroAnalysisPreview />
         </section>
 
-        <div className="landing-divider landing-container"><span>FROM CLIENT EMAIL TO PROJECT CLARITY</span></div>
+        <div className="landing-divider landing-container">
+          <span>FROM CLIENT EMAIL TO PROJECT CLARITY</span>
+        </div>
 
-        <Reveal as="section" className="landing-section landing-container" id="how-it-works">
+        <Reveal
+          as="section"
+          className="landing-section landing-container"
+          id="how-it-works"
+        >
           <div className="section-intro">
-            <p className="landing-eyebrow"><span /> A clearer starting point</p>
+            <p className="landing-eyebrow">
+              <span /> A clearer starting point
+            </p>
             <h2>Four steps between an email and a better brief.</h2>
-            <p>Keep the client’s request intact while making its important details easier to work with.</p>
+            <p>
+              Keep the client’s request intact while making its important
+              details easier to work with.
+            </p>
           </div>
+
           <div className="workflow-grid">
             {steps.map(({ number, title, description, icon: Icon }, index) => (
               <article className="workflow-step" key={number}>
-                <div className="workflow-step-top"><span>{number}</span><Icon size={18} /></div>
-                {index < steps.length - 1 && <div className="workflow-connector" aria-hidden="true" />}
+                <div className="workflow-step-top">
+                  <span>{number}</span>
+                  <Icon size={18} />
+                </div>
+
+                {index < steps.length - 1 && (
+                  <div className="workflow-connector" aria-hidden="true" />
+                )}
+
                 <h3>{title}</h3>
                 <p>{description}</p>
               </article>
@@ -328,18 +456,32 @@ export default function LandingPage() {
           </div>
         </Reveal>
 
-        <Reveal as="section" className="landing-section landing-container features-section" id="product">
+        <Reveal
+          as="section"
+          className="landing-section landing-container features-section"
+          id="product"
+        >
           <div className="section-intro section-intro-row">
             <div>
-              <p className="landing-eyebrow"><span /> Built around the work</p>
+              <p className="landing-eyebrow">
+                <span /> Built around the work
+              </p>
               <h2>Useful detail, without losing the original request.</h2>
             </div>
-            <p>BriefReady keeps the source email, project context and analysis together so you can make the call.</p>
+
+            <p>
+              BriefReady keeps the source email, project context and analysis
+              together so you can make the call.
+            </p>
           </div>
+
           <div className="feature-grid">
             {features.map(({ number, title, description, icon: Icon }) => (
               <article className="feature-card" key={number}>
-                <div className="feature-card-top"><span>{number}</span><Icon size={18} /></div>
+                <div className="feature-card-top">
+                  <span>{number}</span>
+                  <Icon size={18} />
+                </div>
                 <h3>{title}</h3>
                 <p>{description}</p>
               </article>
@@ -347,32 +489,55 @@ export default function LandingPage() {
           </div>
         </Reveal>
 
-        <Reveal as="section" className="landing-section landing-container preview-section">
+        <Reveal
+          as="section"
+          className="landing-section landing-container preview-section"
+        >
           <div className="section-intro preview-intro">
-            <p className="landing-eyebrow"><span /> Your work, in context</p>
+            <p className="landing-eyebrow">
+              <span /> Your work, in context
+            </p>
             <h2>See the whole request. Know what needs attention.</h2>
-            <p>Keep imported projects organised and bring the most important unanswered details into view.</p>
+            <p>
+              Keep imported projects organised and bring the most important
+              unanswered details into view.
+            </p>
           </div>
+
           <DashboardPreview />
         </Reveal>
 
-        <Reveal as="section" className="closing-section landing-container" id="contact">
-          <div className="closing-rule"><span /></div>
+        <Reveal
+          as="section"
+          className="closing-section landing-container"
+          id="contact"
+        >
+          <div className="closing-rule">
+            <span />
+          </div>
+
           <div>
-            <p className="landing-eyebrow"><span /> A more thoughtful way to begin</p>
+            <p className="landing-eyebrow">
+              <span /> A more thoughtful way to begin
+            </p>
             <h2>Start every project with clarity.</h2>
             <p>Understand the request before you start the work.</p>
           </div>
+
           <GetStartedButton />
         </Reveal>
 
         <footer className="landing-footer landing-container">
           <Brand />
+
           <nav aria-label="Footer navigation">
             <a href="#product">Product</a>
             <a href="#how-it-works">How It Works</a>
-            <a href="#contact" onClick={handleOpenContact}>Contact</a>
+            <a href="#contact" onClick={handleOpenContact}>
+              Contact
+            </a>
           </nav>
+
           <span>© {new Date().getFullYear()} BriefReady</span>
         </footer>
       </div>
@@ -398,24 +563,13 @@ export default function LandingPage() {
             >
               ←
             </button>
+
             <h2 id="demo-modal-title">Try BriefReady Demo</h2>
+
             <p className="demo-intro">
-              For demo purposes, please use these credentials:
+              For demo purposes, please use the credentials provided by the
+              BriefReady team.
             </p>
-            <dl className="demo-credentials">
-              <div className="demo-credential">
-                <dt>Email</dt>
-                <dd>
-                  <a href="mailto:uid-demouser1212006@gmail.com">
-                    demouser1212006@gmail.com
-                  </a>
-                </dd>
-              </div>
-              <div className="demo-credential">
-                <dt>Password</dt>
-                <dd>*Rounak2006#</dd>
-              </div>
-            </dl>
           </section>
         </div>
       )}
@@ -434,6 +588,7 @@ export default function LandingPage() {
           >
             <div className="contact-modal-header">
               <h3 id="contact-modal-title">Team BriefReady</h3>
+
               <button
                 type="button"
                 className="contact-close-btn"
@@ -443,9 +598,11 @@ export default function LandingPage() {
                 <X size={16} />
               </button>
             </div>
+
             <p className="contact-modal-sub">
               Have questions or feedback? Reach out directly to our team.
             </p>
+
             <div className="contact-team-list">
               {TEAM_CONTACTS.map((member) => (
                 <div key={member.email} className="contact-member-row">
