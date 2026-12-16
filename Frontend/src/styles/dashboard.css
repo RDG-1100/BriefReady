@@ -597,3 +597,12 @@
     margin-left: 16px;
   }
 }
+
+/* Dashboard analysis status colors */
+.status-badge.analysis-pending {
+  color: #D97777;
+}
+
+.status-badge.analysis-analysed {
+  color: #65A982;
+}
