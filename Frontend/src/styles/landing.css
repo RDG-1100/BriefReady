@@ -1825,3 +1825,127 @@
     height: 12px;
   }
 }
+
+/* Demo credentials modal content */
+
+.demo-modal-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  margin-bottom: 16px;
+  border: 1px solid rgba(var(--accent-light-rgb), 0.2);
+  border-radius: 12px;
+  background: rgba(var(--accent-rgb), 0.1);
+  color: var(--accent-light);
+}
+
+.demo-credential-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.demo-credential-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.demo-credential-field button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.demo-credential-field button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-light);
+}
+
+.demo-login-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 20px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.demo-login-button:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 4px 14px var(--accent-glow);
+  transform: translateY(-1px);
+}
+
+.demo-login-button:active {
+  transform: translateY(0);
+}
+
+.demo-modal-footer {
+  margin-top: 15px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .demo-modal-card {
+    padding: 18px;
+  }
+
+  .demo-credential {
+    padding: 10px 11px;
+  }
+
+  .demo-credential dd {
+    font-size: 13px;
+  }
+}
+.demo-credential-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-credential-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo-credential-field button {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
