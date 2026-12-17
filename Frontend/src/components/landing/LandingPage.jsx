@@ -11,6 +11,9 @@ import {
   Mail,
   Sparkles,
   X,
+  Copy,
+  CheckCheck,
+  LockKeyhole,
 } from "lucide-react";
 import { SignInButton, SignUpButton } from "@clerk/react";
 import ParticleBackground from "./ParticleBackground";
@@ -312,6 +315,24 @@ export default function LandingPage() {
   const [showContactModal, setShowContactModal] = useState(false);
   const [showDemoModal, setShowDemoModal] = useState(false);
 
+  const DEMO_EMAIL = "demouser1212006@gmail.com";
+  const DEMO_PASSWORD = "*Rounak2006#";
+
+  const [copiedField, setCopiedField] = useState("");
+
+  const handleCopy = async (value, field) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+
+      setTimeout(() => {
+        setCopiedField("");
+      }, 2000);
+    } catch (error) {
+      console.error("Failed to copy credential:", error);
+    }
+  };
+
   useEffect(() => {
     if (!showDemoModal) return undefined;
 
@@ -545,6 +566,7 @@ export default function LandingPage() {
         </footer>
       </div>
 
+      {/* DEMO CREDENTIALS MODAL */}
       {showDemoModal && (
         <div
           className="demo-modal-overlay"
@@ -562,21 +584,90 @@ export default function LandingPage() {
               className="demo-modal-back"
               type="button"
               onClick={() => setShowDemoModal(false)}
-              aria-label="Back to landing page"
+              aria-label="Close demo modal"
             >
-              ←
+              <X size={18} />
             </button>
 
-            <h2 id="demo-modal-title">Try BriefReady Demo</h2>
+            <div className="demo-modal-icon">
+              <LockKeyhole size={22} />
+            </div>
+
+            <h2 id="demo-modal-title">Welcome to BriefReady Demo</h2>
 
             <p className="demo-intro">
-              For demo purposes, please use the credentials provided by the
-              BriefReady team.
+              Explore BriefReady using the demo account credentials below.
+            </p>
+
+            <div className="demo-credentials">
+              <div className="demo-credential-field">
+                <label>Email Address</label>
+
+                <div className="demo-credential-value">
+                  <span>{DEMO_EMAIL}</span>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(DEMO_EMAIL, "email")}
+                    aria-label="Copy email"
+                  >
+                    {copiedField === "email" ? (
+                      <CheckCheck size={17} />
+                    ) : (
+                      <Copy size={17} />
+                    )}
+                  </button>
+                </div>
+
+                {copiedField === "email" && (
+                  <small>Copied to clipboard!</small>
+                )}
+              </div>
+
+              <div className="demo-credential-field">
+                <label>Password</label>
+
+                <div className="demo-credential-value">
+                  <span>{DEMO_PASSWORD}</span>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(DEMO_PASSWORD, "password")}
+                    aria-label="Copy password"
+                  >
+                    {copiedField === "password" ? (
+                      <CheckCheck size={17} />
+                    ) : (
+                      <Copy size={17} />
+                    )}
+                  </button>
+                </div>
+
+                {copiedField === "password" && (
+                  <small>Copied to clipboard!</small>
+                )}
+              </div>
+            </div>
+
+            <SignInButton mode="modal">
+              <button
+                className="demo-login-button"
+                type="button"
+                onClick={() => setShowDemoModal(false)}
+              >
+                Login to Demo
+                <ArrowRight size={17} />
+              </button>
+            </SignInButton>
+
+            <p className="demo-modal-footer">
+              Use these credentials to sign in to your demo account.
             </p>
           </section>
         </div>
       )}
 
+      {/* CONTACT MODAL */}
       {showContactModal && (
         <div
           className="contact-modal-overlay"
